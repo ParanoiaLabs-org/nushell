@@ -191,7 +191,8 @@ impl Command for Input {
             indicators,
         };
 
-        let mut line_editor = Reedline::create();
+        let mut line_editor =
+            Reedline::create().with_edit_mode(Box::new(Emacs::new(input_keybindings())));
         line_editor = line_editor.with_ansi_colors(false);
         line_editor = match history {
             Some(h) => line_editor.with_history(Box::new(h)),
@@ -212,7 +213,7 @@ impl Command for Input {
             let completion_menu = ColumnarMenu::default()
                 .with_name("completion_menu")
                 .with_input_mode(InputMode::FullBuffer);
-            let mut keybindings = default_emacs_keybindings();
+            let mut keybindings = input_keybindings();
             keybindings.add_binding(
                 KeyModifiers::NONE,
                 KeyCode::Tab,
@@ -316,6 +317,25 @@ fn prefill_reedline_buffer(line_editor: &mut Reedline, default_val: &str) {
     line_editor.run_edit_commands(&[EditCommand::Clear]);
     line_editor.run_edit_commands(&[EditCommand::InsertString(default_val.to_string())]);
     // Keep cursor at end (insertion point is naturally advanced by InsertString).
+}
+
+/// reedline's emacs keybindings, with the interrupt on the terminal's interrupt key
+/// (`stty intr`) rather than always on Ctrl+C. With no interrupt key, nothing interrupts.
+fn input_keybindings() -> reedline::Keybindings {
+    use nu_utils::interrupt_key::InterruptKey;
+
+    let mut keybindings = default_emacs_keybindings();
+    let interrupt = InterruptKey::from_terminal();
+    if interrupt != InterruptKey::CTRL_C
+        && keybindings.find_binding(KeyModifiers::CONTROL, KeyCode::Char('c'))
+            == Some(ReedlineEvent::CtrlC)
+    {
+        keybindings.remove_binding(KeyModifiers::CONTROL, KeyCode::Char('c'));
+        if let InterruptKey::Key(modifiers, code) = interrupt {
+            keybindings.add_binding(modifiers, code, ReedlineEvent::CtrlC);
+        }
+    }
+    keybindings
 }
 
 #[cfg(test)]

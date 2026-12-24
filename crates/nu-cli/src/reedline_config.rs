@@ -13,6 +13,7 @@ use nu_protocol::{
     engine::{Closure, EngineState, Stack},
     extract_value,
 };
+use nu_utils::interrupt_key::InterruptKey;
 use reedline::{
     ColumnarMenu, DescriptionMenu, DescriptionMode, DescriptionPosition, Direction, EditCommand,
     EditCommandDiscriminants, FindStop, Granularity, IdeMenu, InputMode, Keybindings, ListMenu,
@@ -752,6 +753,33 @@ fn add_keybinding(
 ///
 /// Returns an error when a keybinding's mode, modifier, key or event can't be read.
 pub fn create_keybindings(config: &Config) -> Result<KeybindingsMode, ShellError> {
+    create_keybindings_with_interrupt(config, InterruptKey::from_terminal())
+}
+
+/// Moves reedline's interrupt binding, which is always Ctrl+C, to the key the terminal
+/// interrupts with (`stty intr`). With no interrupt key, the binding is dropped.
+///
+/// Only a table where Ctrl+C sends [`ReedlineEvent::CtrlC`] changes. User keybindings are
+/// applied afterwards, so one that binds either key still wins.
+pub(crate) fn move_interrupt_binding(table: &mut Keybindings, interrupt: InterruptKey) {
+    if interrupt == InterruptKey::CTRL_C {
+        return;
+    }
+    let ctrl_c = (KeyModifiers::CONTROL, KeyCode::Char('c'));
+    if table.find_binding(ctrl_c.0, ctrl_c.1) != Some(ReedlineEvent::CtrlC) {
+        return;
+    }
+    table.remove_binding(ctrl_c.0, ctrl_c.1);
+    if let InterruptKey::Key(modifiers, code) = interrupt {
+        table.add_binding(modifiers, code, ReedlineEvent::CtrlC);
+    }
+}
+
+/// [`create_keybindings`] for a given interrupt key instead of the terminal's.
+pub fn create_keybindings_with_interrupt(
+    config: &Config,
+    interrupt: InterruptKey,
+) -> Result<KeybindingsMode, ShellError> {
     let parsed_keybindings = &config.keybindings;
 
     // Reedline base maps stay library-owned; Nushell menu bindings live on
@@ -765,6 +793,18 @@ pub fn create_keybindings(config: &Config) -> Result<KeybindingsMode, ShellError
         helix_normal: default_helix_normal_keybindings(),
         helix_select: default_helix_select_keybindings(),
     };
+
+    for table in [
+        &mut tables.emacs,
+        &mut tables.vi_insert,
+        &mut tables.vi_normal,
+        &mut tables.vi_visual,
+        &mut tables.helix_insert,
+        &mut tables.helix_normal,
+        &mut tables.helix_select,
+    ] {
+        move_interrupt_binding(table, interrupt);
+    }
 
     for keybinding in parsed_keybindings {
         add_keybinding(keybinding, config, &mut tables)?
@@ -2372,7 +2412,8 @@ mod test {
         let config = Config::default();
         assert!(!config.keybindings.is_empty());
         assert!(!config.menus.is_empty());
-        create_keybindings(&config).expect("default keybindings should apply cleanly");
+        create_keybindings_with_interrupt(&config, InterruptKey::CTRL_C)
+            .expect("default keybindings should apply cleanly");
     }
 
     #[test]
@@ -2387,7 +2428,8 @@ mod test {
             insert_keybindings,
             normal_keybindings,
             select_keybindings,
-        } = create_keybindings(&config).expect("default keybindings should apply cleanly")
+        } = create_keybindings_with_interrupt(&config, InterruptKey::CTRL_C)
+            .expect("default keybindings should apply cleanly")
         else {
             panic!("`edit_mode: helix` should produce helix keybindings");
         };
@@ -2437,7 +2479,8 @@ mod test {
             normal_keybindings,
             select_keybindings,
             ..
-        } = create_keybindings(&config).expect("keybindings should apply cleanly")
+        } = create_keybindings_with_interrupt(&config, InterruptKey::CTRL_C)
+            .expect("keybindings should apply cleanly")
         else {
             panic!("`edit_mode: helix` should produce helix keybindings");
         };
@@ -2587,7 +2630,8 @@ mod test {
             normal_keybindings,
             visual_keybindings,
             ..
-        } = create_keybindings(&config).expect("keybindings should apply cleanly")
+        } = create_keybindings_with_interrupt(&config, InterruptKey::CTRL_C)
+            .expect("keybindings should apply cleanly")
         else {
             panic!("`edit_mode: vi` should produce vi keybindings");
         };
@@ -2643,7 +2687,7 @@ mod test {
     /// The emacs table `create_keybindings` builds from `keybindings`.
     fn emacs_table(keybindings: Vec<ParsedKeybinding>) -> Result<Keybindings, ShellError> {
         let config = config_with(EditBindings::Emacs, keybindings);
-        match create_keybindings(&config)? {
+        match create_keybindings_with_interrupt(&config, InterruptKey::CTRL_C)? {
             KeybindingsMode::Emacs(table) => Ok(table),
             _ => Err(wrong_mode("emacs")),
         }
@@ -2652,7 +2696,7 @@ mod test {
     /// The insert table `create_keybindings` builds from `keybindings` in vi mode.
     fn vi_insert_table(keybindings: Vec<ParsedKeybinding>) -> Result<Keybindings, ShellError> {
         let config = config_with(EditBindings::Vi, keybindings);
-        match create_keybindings(&config)? {
+        match create_keybindings_with_interrupt(&config, InterruptKey::CTRL_C)? {
             KeybindingsMode::Vi {
                 insert_keybindings, ..
             } => Ok(insert_keybindings),
@@ -2739,7 +2783,7 @@ mod test {
             ],
         );
 
-        assert!(create_keybindings(&config).is_err());
+        assert!(create_keybindings_with_interrupt(&config, InterruptKey::CTRL_C).is_err());
     }
 
     /// An event needs reedline's types, so it is read here and not when the list
@@ -2756,7 +2800,7 @@ mod test {
             ],
         );
 
-        assert!(create_keybindings(&config).is_err());
+        assert!(create_keybindings_with_interrupt(&config, InterruptKey::CTRL_C).is_err());
     }
 
     /// A keybinding's `mode` and the `SwitchMode` event name the edit modes of
@@ -2782,5 +2826,96 @@ mod test {
                 assert_eq!(for_keybinding.is_ok(), shown.is_some(), "{name}");
             }
         }
+    }
+
+    #[test]
+    fn interrupt_moves_to_the_terminals_key() -> Result<(), ShellError> {
+        let ctrl_k = InterruptKey::Key(KeyModifiers::CONTROL, KeyCode::Char('k'));
+        let config = config_with(EditBindings::Emacs, vec![]);
+        let KeybindingsMode::Emacs(table) = create_keybindings_with_interrupt(&config, ctrl_k)?
+        else {
+            return Err(wrong_mode("emacs"));
+        };
+        assert_eq!(
+            table.find_binding(KeyModifiers::CONTROL, KeyCode::Char('k')),
+            Some(ReedlineEvent::CtrlC)
+        );
+        assert_eq!(
+            table.find_binding(KeyModifiers::CONTROL, KeyCode::Char('c')),
+            None
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn interrupt_moves_in_every_vi_table() -> Result<(), ShellError> {
+        let ctrl_k = InterruptKey::Key(KeyModifiers::CONTROL, KeyCode::Char('k'));
+        let KeybindingsMode::Vi {
+            insert_keybindings,
+            normal_keybindings,
+            visual_keybindings,
+        } = create_keybindings_with_interrupt(&config_with(EditBindings::Vi, vec![]), ctrl_k)?
+        else {
+            return Err(wrong_mode("vi"));
+        };
+        for table in [insert_keybindings, normal_keybindings, visual_keybindings] {
+            assert_ne!(
+                table.find_binding(KeyModifiers::CONTROL, KeyCode::Char('c')),
+                Some(ReedlineEvent::CtrlC),
+                "Ctrl+C must not interrupt when the terminal's interrupt key is Ctrl+K"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn disabled_interrupt_drops_the_binding() -> Result<(), ShellError> {
+        let config = config_with(EditBindings::Emacs, vec![]);
+        let KeybindingsMode::Emacs(table) =
+            create_keybindings_with_interrupt(&config, InterruptKey::Disabled)?
+        else {
+            return Err(wrong_mode("emacs"));
+        };
+        assert_eq!(
+            table.find_binding(KeyModifiers::CONTROL, KeyCode::Char('c')),
+            None
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn user_keybindings_win_over_the_moved_interrupt() -> Result<(), ShellError> {
+        let ctrl_k = InterruptKey::Key(KeyModifiers::CONTROL, KeyCode::Char('k'));
+        let mut binding = unnamed("char_c", Value::test_string("emacs"), send("ClearScreen"));
+        binding.modifier = Value::test_string("control");
+        let config = config_with(EditBindings::Emacs, vec![binding]);
+        let KeybindingsMode::Emacs(table) = create_keybindings_with_interrupt(&config, ctrl_k)?
+        else {
+            return Err(wrong_mode("emacs"));
+        };
+        assert_eq!(
+            table.find_binding(KeyModifiers::CONTROL, KeyCode::Char('c')),
+            Some(ReedlineEvent::ClearScreen)
+        );
+        assert_eq!(
+            table.find_binding(KeyModifiers::CONTROL, KeyCode::Char('k')),
+            Some(ReedlineEvent::CtrlC)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn default_interrupt_leaves_ctrl_c_alone() -> Result<(), ShellError> {
+        let config = config_with(EditBindings::Emacs, vec![]);
+        let KeybindingsMode::Emacs(table) =
+            create_keybindings_with_interrupt(&config, InterruptKey::CTRL_C)?
+        else {
+            return Err(wrong_mode("emacs"));
+        };
+        assert_eq!(
+            table.find_binding(KeyModifiers::CONTROL, KeyCode::Char('c')),
+            Some(ReedlineEvent::CtrlC)
+        );
+        Ok(())
     }
 }

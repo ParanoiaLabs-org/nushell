@@ -9,6 +9,8 @@ pub mod emoji;
 pub mod filesystem;
 pub mod flatten_json;
 pub mod float;
+#[cfg(feature = "os")]
+pub mod interrupt_key;
 pub mod locale;
 pub mod location;
 #[doc(hidden)]

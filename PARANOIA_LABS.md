@@ -29,6 +29,25 @@ Other changes that come with it:
   `&nu_utils::shared_cow::SharedCow<alloc::string::String>`.
 - `Value::Glob` is unchanged.
 
+## Fixed: the interrupt key follows `stty intr`
+
+Upstream Nushell treats Ctrl+C as the interrupt key wherever it reads keys itself (the prompt's
+line editor, `input`, `input list`, and the yes/no prompts of `rm -i` and friends), even when the
+terminal's interrupt character was changed with `stty intr`. Running commands already stopped on
+the configured key, because the terminal turns it into `SIGINT`; only key reading in raw mode
+ignored it.
+
+This build reads the terminal's interrupt character (`VINTR`) and uses that key instead:
+
+- `stty intr ^K`: Ctrl+K cancels the line, `input` and `input list`, and answers no to delete
+  prompts. Ctrl+C becomes an ordinary key again.
+- `stty intr undef`: nothing interrupts at the prompt.
+- Your own `$env.config.keybindings` still win: a binding for Ctrl+C or for the interrupt key
+  is applied after this change.
+- Without a terminal (scripts, pipes) or on Windows, the key stays Ctrl+C.
+
+Full-screen viewers (`explore`, the `tui` commands) still use their own keys.
+
 ## Removed: a trap for AI coding agents
 
 Upstream's `AGENTS.md` (which `CLAUDE.md` links to) had a section, added in July 2026, that told

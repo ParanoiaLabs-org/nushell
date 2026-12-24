@@ -1108,6 +1108,8 @@ struct SelectWidget<'a> {
     table_layout: Option<TableLayout>,
     /// First visible column index (for horizontal scrolling)
     horizontal_offset: usize,
+    /// The terminal's interrupt key (`stty intr`), read before entering raw mode.
+    interrupt: nu_utils::interrupt_key::InterruptKey,
     /// Whether horizontal scroll changed since last render
     horizontal_scroll_changed: bool,
     /// Whether terminal width changed since last render
@@ -1193,6 +1195,7 @@ impl<'a> SelectWidget<'a> {
             separator_line: String::new(),
             table_layout,
             horizontal_offset: 0,
+            interrupt: nu_utils::interrupt_key::InterruptKey::from_terminal(),
             horizontal_scroll_changed: false,
             width_changed: false,
             table_layout_changed: false,
@@ -1804,8 +1807,8 @@ impl<'a> SelectWidget<'a> {
             return KeyAction::Continue;
         }
 
-        // Ctrl+C always cancels
-        if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
+        // The terminal's interrupt key (`stty intr`, Ctrl+C by default) always cancels
+        if self.interrupt.matches(&key) {
             return KeyAction::Cancel;
         }
 
@@ -4381,6 +4384,26 @@ mod test {
                 item_generator: None,
             },
         )
+    }
+
+    #[test]
+    fn the_terminals_interrupt_key_cancels() {
+        use nu_utils::interrupt_key::InterruptKey;
+
+        let mut w = make_widget(&["A", "B"]);
+        w.interrupt = InterruptKey::Key(KeyModifiers::CONTROL, KeyCode::Char('k'));
+        let ctrl = |c| KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL);
+
+        assert!(matches!(w.handle_key(ctrl('k')), KeyAction::Cancel));
+        assert!(!matches!(w.handle_key(ctrl('c')), KeyAction::Cancel));
+    }
+
+    #[test]
+    fn ctrl_c_cancels_by_default() {
+        let mut w = make_widget(&["A", "B"]);
+        w.interrupt = nu_utils::interrupt_key::InterruptKey::CTRL_C;
+        let event = KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL);
+        assert!(matches!(w.handle_key(event), KeyAction::Cancel));
     }
 
     #[test]

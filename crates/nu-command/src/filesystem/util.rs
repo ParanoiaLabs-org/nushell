@@ -1,6 +1,6 @@
 use crossterm::{
     cursor::Show,
-    event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
+    event::{self, Event, KeyCode, KeyEventKind},
     execute,
     terminal::{disable_raw_mode, enable_raw_mode},
 };
@@ -37,6 +37,8 @@ fn get_interactive_confirmation(prompt: String) -> Result<bool, Box<dyn Error>> 
     eprint!("{} [Y/N]: ", prompt);
     stderr.flush()?;
 
+    // Raw mode turns the interrupt key into a plain key press, so look up which key it is.
+    let interrupt = nu_utils::interrupt_key::InterruptKey::from_terminal();
     enable_raw_mode()?;
     scopeguard::defer! {
         let _ = disable_raw_mode();
@@ -52,10 +54,8 @@ fn get_interactive_confirmation(prompt: String) -> Result<bool, Box<dyn Error>> 
             && let Event::Key(key_event) = event::read()?
             && key_event.kind == KeyEventKind::Press
         {
-            // Handle Ctrl+C
-            if key_event.modifiers.contains(KeyModifiers::CONTROL)
-                && key_event.code == KeyCode::Char('c')
-            {
+            // The terminal's interrupt key (`stty intr`, Ctrl+C by default) answers no.
+            if interrupt.matches(&key_event) {
                 eprint!("\r\n");
                 return Ok(false);
             }
