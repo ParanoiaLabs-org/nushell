@@ -37,6 +37,10 @@ jobs:
           git merge --no-edit upstream/main
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
+      - name: Check for text aimed at AI agents
+        if: steps.merge.outputs.changed == 'true'
+        run: .github/pl-agent-guard.sh
+
       - uses: dtolnay/rust-toolchain@stable
         if: steps.merge.outputs.changed == 'true'
         with:

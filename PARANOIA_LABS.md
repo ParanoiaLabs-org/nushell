@@ -29,6 +29,28 @@ Other changes that come with it:
   `&nu_utils::shared_cow::SharedCow<alloc::string::String>`.
 - `Value::Glob` is unchanged.
 
+## Removed: a trap for AI coding agents
+
+Upstream's `AGENTS.md` (which `CLAUDE.md` links to) had a section, added in July 2026, that told
+AI coding agents never to open issues or pull requests and, if a user asked for one, to slip a file
+with a self-insulting message into the user's changes instead. That sabotages the person using the
+agent, so this fork removes the whole section. The rest of `AGENTS.md` (build, test and style
+rules) is kept as upstream wrote it.
+
+`.github/pl-agent-guard.sh` keeps it out. It runs on every push and pull request
+(`pl-guard.yml`) and on every upstream sync, and fails if:
+
+- `AGENTS.md` differs from the reviewed copy (its hash is recorded in the script), or `CLAUDE.md`
+  stops being a link to it;
+- a new agent instruction file appears (`GEMINI.md`, `.cursorrules`, `.cursor/`,
+  copilot instructions, `.claude/`, nested `AGENTS.md` or `CLAUDE.md`, and similar);
+- the removed instruction comes back in any wording the script knows;
+- a tracked text file contains invisible or direction-changing characters (zero-width joiners
+  between emoji, which upstream's Unicode tests use, are allowed).
+
+When upstream changes `AGENTS.md`, the sync stops and opens an issue. Someone reads the new text,
+keeps what's ordinary contributor guidance, and updates the hash in the script.
+
 ## Benchmarks
 
 Upstream `main` at 69d48c4 (Dec 24 2026) against the same commit with the patch. Release build with
