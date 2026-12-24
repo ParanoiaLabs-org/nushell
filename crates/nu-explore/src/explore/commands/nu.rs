@@ -152,7 +152,7 @@ fn stream_command(
         }
         PipelineData::Value(Value::String { val, .. }, ..) => {
             // String - show as preview
-            let _ = sender.send(StreamMessage::SimpleValue(val));
+            let _ = sender.send(StreamMessage::SimpleValue(val.into_owned()));
         }
         PipelineData::Value(value, ..) => {
             // Other simple value - show as preview

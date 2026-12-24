@@ -89,7 +89,7 @@ impl ExternalHinter {
 
         match result {
             Ok(Value::String { val, .. }) => Ok(Some(HintResult {
-                hint: val,
+                hint: val.into_owned(),
                 next_token: None,
             })),
             Ok(Value::Record { val, .. }) => {

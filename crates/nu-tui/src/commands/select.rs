@@ -70,7 +70,7 @@ impl Command for TuiSelect {
         let items: Vec<Value> = call.opt(engine_state, stack, 0)?.unwrap_or_default();
         let display = match call.get_flag::<Value>(engine_state, stack, "display")? {
             None => None,
-            Some(Value::String { val, .. }) => Some(Display::Column(val)),
+            Some(Value::String { val, .. }) => Some(Display::Column(val.into_owned())),
             Some(Value::Closure { val, .. }) => Some(Display::Closure(*val)),
             Some(other) => {
                 return Err(ShellError::TypeMismatch {

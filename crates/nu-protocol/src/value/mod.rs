@@ -105,7 +105,7 @@ pub enum Value {
     },
     #[non_exhaustive]
     String {
-        val: String,
+        val: SharedCow<String>,
         /// note: spans are being refactored out of Value
         /// please use .span() instead of matching this span value
         #[serde(rename = "span")]
@@ -591,7 +591,7 @@ impl Value {
     /// Unwraps the inner `String` value or returns an error if this `Value` is not a string
     pub fn into_string(self) -> Result<String, ShellError> {
         if let Value::String { val, .. } = self {
-            Ok(val)
+            Ok(val.into_owned())
         } else {
             self.cant_convert_to("string")
         }
@@ -721,7 +721,7 @@ impl Value {
             Value::Bool { val, .. } => Ok(val.to_string()),
             Value::Int { val, .. } => Ok(val.to_string()),
             Value::Float { val, .. } => Ok(val.to_string()),
-            Value::String { val, .. } => Ok(val),
+            Value::String { val, .. } => Ok(val.into_owned()),
             Value::Glob { val, .. } => Ok(val),
             Value::Binary { val, .. } => match String::from_utf8(val.into_owned()) {
                 Ok(s) => Ok(s),
@@ -901,7 +901,7 @@ impl Value {
     pub fn coerce_into_binary(self) -> Result<Vec<u8>, ShellError> {
         match self {
             Value::Binary { val, .. } => Ok(val.into_owned()),
-            Value::String { val, .. } => Ok(val.into_bytes()),
+            Value::String { val, .. } => Ok(val.into_owned().into_bytes()),
             val => val.cant_convert_to("binary"),
         }
     }
@@ -1129,7 +1129,7 @@ impl Value {
                 None => format_date_with_age(val, human_time_from_now(val)),
             },
             Value::Range { val, .. } => val.to_string(),
-            Value::String { val, .. } => val.clone(),
+            Value::String { val, .. } => val.to_string(),
             Value::Glob { val, .. } => val.clone(),
             Value::List { vals: val, .. } => format!(
                 "[{}]",
@@ -1968,7 +1968,15 @@ impl Value {
 
     pub fn string(val: impl Into<String>, span: Span) -> Value {
         Value::String {
-            val: val.into(),
+            val: SharedCow::new(val.into()),
+            internal_span: span,
+        }
+    }
+
+    /// Creates a string value that shares its text with `val` instead of copying it.
+    pub fn shared_string(val: SharedCow<String>, span: Span) -> Value {
+        Value::String {
+            val,
             internal_span: span,
         }
     }
@@ -2582,8 +2590,8 @@ impl PartialOrd for Value {
                 Value::Bool { .. } => Some(Ordering::Greater),
                 Value::Int { .. } => Some(Ordering::Greater),
                 Value::Float { .. } => Some(Ordering::Greater),
-                Value::String { val: rhs, .. } => lhs.partial_cmp(rhs),
-                Value::Glob { val: rhs, .. } => lhs.partial_cmp(rhs),
+                Value::String { val: rhs, .. } => lhs.as_str().partial_cmp(rhs.as_str()),
+                Value::Glob { val: rhs, .. } => lhs.as_str().partial_cmp(rhs.as_str()),
                 Value::Filesize { .. } => Some(Ordering::Less),
                 Value::Duration { .. } => Some(Ordering::Less),
                 Value::Date { .. } => Some(Ordering::Less),
@@ -2601,8 +2609,8 @@ impl PartialOrd for Value {
                 Value::Bool { .. } => Some(Ordering::Greater),
                 Value::Int { .. } => Some(Ordering::Greater),
                 Value::Float { .. } => Some(Ordering::Greater),
-                Value::String { val: rhs, .. } => lhs.partial_cmp(rhs),
-                Value::Glob { val: rhs, .. } => lhs.partial_cmp(rhs),
+                Value::String { val: rhs, .. } => lhs.as_str().partial_cmp(rhs.as_str()),
+                Value::Glob { val: rhs, .. } => lhs.as_str().partial_cmp(rhs.as_str()),
                 Value::Filesize { .. } => Some(Ordering::Less),
                 Value::Duration { .. } => Some(Ordering::Less),
                 Value::Date { .. } => Some(Ordering::Less),
@@ -4231,7 +4239,7 @@ impl Value {
                 Ok(Value::bool(range.contains(lhs), span))
             }
             (Value::String { val: lhs, .. }, Value::String { val: rhs, .. }) => {
-                Ok(Value::bool(rhs.contains(lhs), span))
+                Ok(Value::bool(rhs.contains(lhs.as_str()), span))
             }
             (lhs, Value::List { vals: rhs, .. }) => Ok(Value::bool(rhs.contains(lhs), span)),
             (Value::String { val: lhs, .. }, Value::Record { val: rhs, .. }) => {
@@ -4304,7 +4312,7 @@ impl Value {
                 Ok(Value::bool(!range.contains(lhs), span))
             }
             (Value::String { val: lhs, .. }, Value::String { val: rhs, .. }) => {
-                Ok(Value::bool(!rhs.contains(lhs), span))
+                Ok(Value::bool(!rhs.contains(lhs.as_str()), span))
             }
             (lhs, Value::List { vals: rhs, .. }) => Ok(Value::bool(!rhs.contains(lhs), span)),
             (Value::String { val: lhs, .. }, Value::Record { val: rhs, .. }) => {
@@ -4371,7 +4379,7 @@ impl Value {
                 let regex = engine_state.compile_regex(rhs, rhs_span)?;
                 // Matching can fail partway, such as on fancy-regex's backtrack limit. That
                 // answers neither `=~` nor `!~`, so it's an error.
-                let is_match = regex.is_match(lhs).map_err(|err| {
+                let is_match = regex.is_match(lhs.as_str()).map_err(|err| {
                     ShellError::Generic(GenericError::new(
                         "Error executing regular expression",
                         err.to_string(),
@@ -4408,7 +4416,7 @@ impl Value {
     pub fn starts_with(&self, op: Span, rhs: &Value, span: Span) -> Result<Value, ShellError> {
         match (self, rhs) {
             (Value::String { val: lhs, .. }, Value::String { val: rhs, .. }) => {
-                Ok(Value::bool(lhs.starts_with(rhs), span))
+                Ok(Value::bool(lhs.starts_with(rhs.as_str()), span))
             }
             (Value::Custom { val: lhs, .. }, rhs) => lhs.operation(
                 self.span(),
@@ -4429,7 +4437,7 @@ impl Value {
     pub fn not_starts_with(&self, op: Span, rhs: &Value, span: Span) -> Result<Value, ShellError> {
         match (self, rhs) {
             (Value::String { val: lhs, .. }, Value::String { val: rhs, .. }) => {
-                Ok(Value::bool(!lhs.starts_with(rhs), span))
+                Ok(Value::bool(!lhs.starts_with(rhs.as_str()), span))
             }
             (Value::Custom { val: lhs, .. }, rhs) => lhs.operation(
                 self.span(),
@@ -4450,7 +4458,7 @@ impl Value {
     pub fn ends_with(&self, op: Span, rhs: &Value, span: Span) -> Result<Value, ShellError> {
         match (self, rhs) {
             (Value::String { val: lhs, .. }, Value::String { val: rhs, .. }) => {
-                Ok(Value::bool(lhs.ends_with(rhs), span))
+                Ok(Value::bool(lhs.ends_with(rhs.as_str()), span))
             }
             (Value::Custom { val: lhs, .. }, rhs) => lhs.operation(
                 self.span(),
@@ -4471,7 +4479,7 @@ impl Value {
     pub fn not_ends_with(&self, op: Span, rhs: &Value, span: Span) -> Result<Value, ShellError> {
         match (self, rhs) {
             (Value::String { val: lhs, .. }, Value::String { val: rhs, .. }) => {
-                Ok(Value::bool(!lhs.ends_with(rhs), span))
+                Ok(Value::bool(!lhs.ends_with(rhs.as_str()), span))
             }
             (Value::Custom { val: lhs, .. }, rhs) => lhs.operation(
                 self.span(),
@@ -6132,6 +6140,76 @@ mod tests {
                 value.as_list(),
                 Ok([Value::test_int(1), Value::test_int(2)].as_slice())
             );
+        }
+    }
+
+    mod string {
+        use super::*;
+        use nu_utils::SharedCow;
+
+        #[test]
+        fn clone_shares_data() {
+            let value = Value::test_string("shared text");
+            let clone = value.clone();
+
+            let (
+                Value::String { val, .. },
+                Value::String {
+                    val: cloned_val, ..
+                },
+            ) = (&value, &clone)
+            else {
+                unreachable!();
+            };
+
+            assert_eq!(SharedCow::ref_count(val), 2);
+            assert!(std::ptr::eq(val.as_ptr(), cloned_val.as_ptr()));
+        }
+
+        #[test]
+        fn mutation_is_copy_on_write() {
+            let value = Value::test_string("abc");
+            let mut clone = value.clone();
+
+            let Value::String { val, .. } = &mut clone else {
+                unreachable!();
+            };
+            val.to_mut().push('d');
+
+            assert_eq!(value.as_str(), Ok("abc"));
+            assert_eq!(clone.as_str(), Ok("abcd"));
+        }
+
+        #[test]
+        fn into_string_preserves_shared_value() {
+            let value = Value::test_string("abc");
+            let clone = value.clone();
+
+            assert_eq!(clone.into_string(), Ok("abc".to_string()));
+            assert_eq!(value.as_str(), Ok("abc"));
+        }
+
+        #[test]
+        fn into_string_takes_unshared_buffer() {
+            let text = String::from("not shared");
+            let ptr = text.as_ptr();
+            let value = Value::test_string(text);
+
+            let owned = value.into_string().expect("is a string");
+            assert!(std::ptr::eq(owned.as_ptr(), ptr));
+        }
+
+        #[test]
+        fn shared_string_keeps_the_same_buffer() {
+            let value = Value::test_string("abc");
+            let Value::String { val, .. } = &value else {
+                unreachable!();
+            };
+            let copy = Value::shared_string(val.clone(), crate::Span::test_data());
+            let Value::String { val: copy_val, .. } = &copy else {
+                unreachable!();
+            };
+            assert!(std::ptr::eq(val.as_ptr(), copy_val.as_ptr()));
         }
     }
 

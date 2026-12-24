@@ -53,7 +53,7 @@ pub fn render(
     stack: &Stack,
 ) -> Option<String> {
     let output = match value {
-        Value::String { val, .. } => val.clone(),
+        Value::String { val, .. } => val.to_string(),
         Value::Closure {
             val, internal_span, ..
         } => {

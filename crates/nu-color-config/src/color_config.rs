@@ -50,19 +50,19 @@ fn get_style_from_value(record: &Record) -> Option<NuStyle> {
         match col.as_str() {
             "bg" => {
                 if let Value::String { val, .. } = val {
-                    style.bg = Some(val.clone());
+                    style.bg = Some(val.to_string());
                     was_set = true;
                 }
             }
             "fg" => {
                 if let Value::String { val, .. } = val {
-                    style.fg = Some(val.clone());
+                    style.fg = Some(val.to_string());
                     was_set = true;
                 }
             }
             "attr" => {
                 if let Value::String { val, .. } = val {
-                    style.attr = Some(val.clone());
+                    style.attr = Some(val.to_string());
                     was_set = true;
                 }
             }

@@ -289,7 +289,8 @@ impl Command for Glob {
 
         let glob_pattern =
             match glob_pattern_input {
-                Value::String { val, .. } | Value::Glob { val, .. } => val,
+                Value::String { val, .. } => val.into_owned(),
+                Value::Glob { val, .. } => val,
                 _ => return Err(ShellError::IncorrectValue {
                     msg: "Incorrect glob pattern supplied to glob. Please use string or glob only."
                         .to_string(),
@@ -722,7 +723,7 @@ fn convert_patterns(columns: &[Value]) -> Result<Vec<String>, ShellError> {
     let res = columns
         .iter()
         .map(|value| match &value {
-            Value::String { val: s, .. } => Ok(s.clone()),
+            Value::String { val: s, .. } => Ok(s.to_string()),
             _ => Err(ShellError::IncompatibleParametersSingle {
                 msg: "Incorrect column format, Only string as column name".to_string(),
                 span: value.span(),

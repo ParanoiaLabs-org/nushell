@@ -192,7 +192,7 @@ fn item_from_value(v: Value) -> Result<HistoryItem, ShellError> {
     match v {
         Value::Record { val, .. } => item_from_record(val.into_owned(), span),
         Value::String { val, .. } => Ok(HistoryItem {
-            command_line: val,
+            command_line: val.into_owned(),
             id: None,
             start_timestamp: None,
             session_id: None,

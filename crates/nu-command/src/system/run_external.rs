@@ -689,7 +689,7 @@ pub fn command_not_found(
             Ok(PipelineData::Value(Value::String { val, .. }, ..)) => {
                 return ShellError::ExternalCommand {
                     label: format!("Command `{name}` not found"),
-                    help: val,
+                    help: val.into_owned(),
                     span,
                 };
             }

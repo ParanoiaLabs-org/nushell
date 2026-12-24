@@ -80,7 +80,7 @@ fn convert_value_to_ron(value: &Value, span: Span) -> Result<RonValue, ShellErro
         Value::Bool { val, .. } => Ok(RonValue::Bool(*val)),
         Value::Int { val, .. } => Ok(RonValue::Number(ron::Number::from(*val))),
         Value::Float { val, .. } => Ok(RonValue::Number(ron::Number::from(*val))),
-        Value::String { val, .. } => Ok(RonValue::String(val.clone())),
+        Value::String { val, .. } => Ok(RonValue::String(val.to_string())),
         Value::Nothing { .. } => Ok(RonValue::Unit),
         Value::List { vals, .. } => {
             let seq = vals

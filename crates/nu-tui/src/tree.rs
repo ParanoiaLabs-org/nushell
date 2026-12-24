@@ -292,7 +292,7 @@ fn node_label(value: &Value, column: &str) -> String {
             .map(|s| s.to_string())
             .or_else(|| val.iter().next().map(|(k, _)| k.clone()))
             .unwrap_or_else(|| "{...}".into()),
-        Value::String { val, .. } => val.clone(),
+        Value::String { val, .. } => val.to_string(),
         Value::List { vals, .. } => format!("[{}]", vals.len()),
         other => primitive_text(other),
     }
@@ -300,7 +300,7 @@ fn node_label(value: &Value, column: &str) -> String {
 
 fn primitive_text(value: &Value) -> String {
     match value {
-        Value::String { val, .. } => val.clone(),
+        Value::String { val, .. } => val.to_string(),
         Value::Nothing { .. } => String::new(),
         other => other.to_expanded_string(", ", &nu_protocol::Config::default()),
     }

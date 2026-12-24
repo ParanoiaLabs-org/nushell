@@ -544,7 +544,7 @@ impl CustomValueSupport for NuExpression {
                     })
                 }
             }
-            Value::String { val, .. } => Ok(val.to_owned().lit().into()),
+            Value::String { val, .. } => Ok(val.to_string().lit().into()),
             Value::Int { val, .. } => Ok(val.to_owned().lit().into()),
             Value::Bool { val, .. } => Ok(val.to_owned().lit().into()),
             Value::Float { val, .. } => Ok(val.to_owned().lit().into()),

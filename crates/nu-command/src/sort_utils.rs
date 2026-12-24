@@ -85,10 +85,10 @@ fn typed_order<'a>(
     }
 
     let strings = keys.map(|key| match key {
-        Value::String { val, .. } | Value::Glob { val, .. } if insensitive => {
-            Some(Cow::Owned(val.to_folded_case()))
-        }
-        Value::String { val, .. } | Value::Glob { val, .. } => Some(Cow::Borrowed(val.as_str())),
+        Value::String { val, .. } if insensitive => Some(Cow::Owned(val.to_folded_case())),
+        Value::Glob { val, .. } if insensitive => Some(Cow::Owned(val.to_folded_case())),
+        Value::String { val, .. } => Some(Cow::Borrowed(val.as_str())),
+        Value::Glob { val, .. } => Some(Cow::Borrowed(val.as_str())),
         _ => None,
     });
     if let Some(keys) = strings.collect::<Option<Vec<_>>>() {

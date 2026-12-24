@@ -447,6 +447,51 @@ fn bench_list_value_clone(items: usize) -> impl IntoBenchmarks {
     })]
 }
 
+fn bench_string_value_clone(bytes: usize) -> impl IntoBenchmarks {
+    let name = format!("string_value_clone_{bytes}b");
+    [benchmark_fn(name, move |b| {
+        let value = Value::test_string("x".repeat(bytes));
+        b.iter(move || {
+            black_box(value.clone());
+        })
+    })]
+}
+
+fn bench_stack_string_get_var(bytes: usize) -> impl IntoBenchmarks {
+    use nu_protocol::VarId;
+
+    let name = format!("stack_string_get_var_{bytes}b");
+    [benchmark_fn(name, move |b| {
+        let mut stack = Stack::new();
+        let var_id = VarId::new(0);
+        stack.add_var(var_id, Value::test_string("x".repeat(bytes)));
+        b.iter(move || {
+            black_box(
+                stack
+                    .get_var(var_id, Span::test_data())
+                    .expect("var present"),
+            );
+        })
+    })]
+}
+
+fn bench_string_length_in_loop(bytes: usize, reads: usize) -> impl IntoBenchmarks {
+    let (mut stack, engine) = setup_stack_and_engine_from_command("let text = ''");
+    let text_id = StateWorkingSet::new(&engine)
+        .find_variable(b"text")
+        .expect("must exist");
+    stack.add_var(text_id, Value::test_string("x".repeat(bytes)));
+
+    bench_command(
+        format!("string_length_in_loop_{bytes}b_{reads}_reads"),
+        format!(
+            "mut n = 0; for i in 0..<{reads} {{ $n = $n + ($text | str length) }}; $n | ignore"
+        ),
+        stack,
+        engine,
+    )
+}
+
 fn bench_stack_list_get_var(items: usize) -> impl IntoBenchmarks {
     use nu_protocol::VarId;
 
@@ -1705,6 +1750,10 @@ tango_benchmarks!(
     bench_binary_value_clone(2 * 1024 * 1024),
     bench_binary_slice_into_int(2 * 1024 * 1024, 100),
     bench_binary_skip_shared_half(2 * 1024 * 1024, 100),
+    // String
+    bench_string_value_clone(100_000),
+    bench_stack_string_get_var(100_000),
+    bench_string_length_in_loop(100_000, 1_000),
     // List
     bench_list_value_clone(100_000),
     bench_stack_list_get_var(100_000),

@@ -307,7 +307,7 @@ impl UpdateFromValue for TrimStrategy {
                     match col.as_str() {
                         "truncating_suffix" => match val {
                             Value::Nothing { .. } => suffix = None,
-                            Value::String { val, .. } => suffix = Some(val.clone()),
+                            Value::String { val, .. } => suffix = Some(val.to_string()),
                             _ => errors.type_mismatch(path, Type::String, val),
                         },
                         "methodology" | "wrapping_try_keep_words" => (),

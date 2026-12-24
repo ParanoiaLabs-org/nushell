@@ -64,7 +64,7 @@ fn build_label_error(msg: String, span: Span) -> LabeledError {
 fn convert_nu_value(nu_val: &NuValue) -> Result<PlistValue, LabeledError> {
     let span = Span::test_data();
     match nu_val {
-        NuValue::String { val, .. } => Ok(PlistValue::String(val.to_owned())),
+        NuValue::String { val, .. } => Ok(PlistValue::String(val.to_string())),
         NuValue::Bool { val, .. } => Ok(PlistValue::Boolean(*val)),
         NuValue::Float { val, .. } => Ok(PlistValue::Real(*val)),
         NuValue::Int { val, .. } => Ok(PlistValue::Integer((*val).into())),

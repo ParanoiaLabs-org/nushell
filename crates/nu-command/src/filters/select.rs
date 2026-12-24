@@ -78,7 +78,7 @@ produce a table, a list will produce a list, and a record will produce a record.
                 Value::String { val, .. } => {
                     let cv = CellPath {
                         members: vec![PathMember::String {
-                            val,
+                            val: val.into_owned(),
                             span: col_span,
                             optional: false,
                             casing: Casing::Sensitive,

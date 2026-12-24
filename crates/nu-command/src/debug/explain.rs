@@ -264,7 +264,7 @@ pub fn debug_string_without_formatting(engine_state: &EngineState, value: &Value
         Value::Duration { val, .. } => val.to_string(),
         Value::Date { val, .. } => format!("{val:?}"),
         Value::Range { val, .. } => val.to_string(),
-        Value::String { val, .. } => val.clone(),
+        Value::String { val, .. } => val.to_string(),
         Value::Glob { val, .. } => val.clone(),
         Value::List { vals: val, .. } => format!(
             "[{}]",

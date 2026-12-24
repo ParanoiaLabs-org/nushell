@@ -97,7 +97,7 @@ impl Command for UniqBy {
                     val, internal_span, ..
                 } => Ok(UniqKey::CellPath(CellPath {
                     members: vec![PathMember::string(
-                        val,
+                        val.into_owned(),
                         false,
                         Casing::Sensitive,
                         internal_span,

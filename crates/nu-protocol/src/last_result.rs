@@ -76,9 +76,8 @@ fn truncate_list(vals: &[Value], budget: usize, span: Span) -> (Value, bool) {
 pub fn truncate_list_item(item: &Value, remaining: usize) -> Option<Value> {
     let span = item.span();
     let (partial, _) = match item {
-        Value::String { val, .. } | Value::Glob { val, .. } => {
-            truncate_string(val, remaining, span)
-        }
+        Value::String { val, .. } => truncate_string(val, remaining, span),
+        Value::Glob { val, .. } => truncate_string(val, remaining, span),
         Value::Binary { val, .. } => truncate_binary(val, remaining, span),
         Value::List { vals, .. } => truncate_list(vals, remaining, span),
         _ => return None,

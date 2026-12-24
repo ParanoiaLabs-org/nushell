@@ -41,7 +41,7 @@ pub enum DeprecationType {
 impl FromValue for DeprecationType {
     fn from_value(v: Value) -> Result<Self, ShellError> {
         match v {
-            Value::String { val, .. } => Ok(DeprecationType::Flag(val)),
+            Value::String { val, .. } => Ok(DeprecationType::Flag(val.into_owned())),
             Value::Nothing { .. } => Ok(DeprecationType::Command),
             v => Err(ShellError::CantConvert {
                 to_type: Self::expected_type().to_string(),
@@ -73,7 +73,7 @@ impl FromValue for ReportMode {
             "every" => Ok(ReportMode::EveryUse),
             _ => Err(ShellError::InvalidValue {
                 valid: "first or every".into(),
-                actual: val,
+                actual: val.into_owned(),
                 span,
             }),
         }

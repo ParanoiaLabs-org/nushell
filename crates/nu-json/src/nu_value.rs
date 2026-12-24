@@ -291,7 +291,7 @@ impl JsonValue {
             NuValue::Bool { val, .. } => JsonValue::Bool(val),
             NuValue::Int { val, .. } => JsonValue::I64(val),
             NuValue::Float { val, .. } => JsonValue::F64(val),
-            NuValue::String { val, .. } => JsonValue::String(val),
+            NuValue::String { val, .. } => JsonValue::String(val.into_owned()),
             NuValue::Glob { val, .. } => JsonValue::String(val.to_string()),
             NuValue::Filesize { val, .. } => JsonValue::I64(val.get()),
             NuValue::Duration { val, .. } => JsonValue::I64(val),

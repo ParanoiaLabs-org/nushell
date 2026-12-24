@@ -280,9 +280,8 @@ impl std::fmt::Debug for DebuggableValue<'_> {
                     }
                 },
             },
-            Value::String { val, .. } | Value::Glob { val, .. } => {
-                write!(f, "{val:?}")
-            }
+            Value::String { val, .. } => write!(f, "{:?}", val.as_str()),
+            Value::Glob { val, .. } => write!(f, "{val:?}"),
             Value::Record { val, .. } => {
                 write!(f, "{{")?;
                 let mut first = true;

@@ -537,7 +537,7 @@ fn value_to_string_without_quotes(
             if needs_quoting(val) {
                 quote_string(val, options.raw_strings)
             } else {
-                val.clone()
+                val.to_string()
             }
         }),
         _ => value_to_string(engine_state, v, span, depth, indent, options),

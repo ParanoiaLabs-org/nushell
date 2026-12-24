@@ -568,7 +568,9 @@ fn highlight_matches_in_value(
             .map(|item| highlight_matches_in_value(pattern, item, &[]))
             .collect::<Vec<Value>>()
             .into_value(span),
-        Value::String { val, .. } => highlight_matches_in_string(pattern, val).into_value(span),
+        Value::String { val, .. } => {
+            highlight_matches_in_string(pattern, val.into_owned()).into_value(span)
+        }
         _ => value,
     }
 }

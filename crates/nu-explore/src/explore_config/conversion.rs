@@ -22,7 +22,7 @@ pub fn nu_value_to_json(
         nu_protocol::Value::Float { val, .. } => serde_json::Number::from_f64(*val)
             .map(Value::Number)
             .unwrap_or(Value::Null),
-        nu_protocol::Value::String { val, .. } => Value::String(val.clone()),
+        nu_protocol::Value::String { val, .. } => Value::String(val.to_string()),
         nu_protocol::Value::Nothing { .. } => Value::Null,
         nu_protocol::Value::List { vals, .. } => {
             let json_vals: Result<Vec<_>, _> = vals

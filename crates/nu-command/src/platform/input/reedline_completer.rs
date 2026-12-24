@@ -66,7 +66,7 @@ fn to_suggestions(vals: Vec<Value>, line: &str, pos: usize) -> Vec<Suggestion> {
     vals.into_iter()
         .filter_map(|val| match val {
             Value::String { val, .. } => Some(Suggestion {
-                value: val,
+                value: val.into_owned(),
                 span: reedline::Span::new(word_start, pos),
                 ..Suggestion::default()
             }),

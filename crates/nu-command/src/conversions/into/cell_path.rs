@@ -214,7 +214,7 @@ fn value_to_path_member(val: &Value, span: Span) -> Result<PathMember, ShellErro
     let member = match val {
         Value::Int { val, .. } => int_to_path_member(*val, val_span)?,
         Value::String { val, .. } => {
-            PathMember::string(val.into(), false, Casing::Sensitive, val_span)
+            PathMember::string(val.to_string(), false, Casing::Sensitive, val_span)
         }
         Value::Record { val, .. } => record_to_path_member(val, val_span, span)?,
         other => {

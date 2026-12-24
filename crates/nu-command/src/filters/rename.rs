@@ -116,7 +116,7 @@ fn rename(
                 let val_span = val.span();
                 match val {
                     Value::String { val, .. } => {
-                        columns.insert(col, val);
+                        columns.insert(col, val.into_owned());
                     }
                     _ => {
                         return Err(ShellError::TypeMismatch {

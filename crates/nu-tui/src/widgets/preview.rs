@@ -603,7 +603,7 @@ impl TuiWidget for PreviewWidget {
         if let Ok(context) = session.view_context(id).as_record()
             && let Some(Value::String { val, .. }) = context.get("hint")
         {
-            return Some(val.clone());
+            return Some(val.to_string());
         }
         Some(if shows_image(preview) {
             format!(
@@ -1042,7 +1042,7 @@ fn apply_transform(
         .run_with_input(input)
         .and_then(|data| data.into_value(Span::unknown()))
     {
-        Ok(Value::String { val, .. }) => plain(val),
+        Ok(Value::String { val, .. }) => plain(val.into_owned()),
         Ok(Value::Binary { val, .. }) => body_from_bytes(&val),
         Ok(Value::Nothing { .. }) => plain(String::new()),
         Ok(other) => plain(other.to_expanded_string("\n", engine_state.get_config())),
@@ -1066,10 +1066,12 @@ fn preview_content_type(path: &Path) -> Option<String> {
 pub fn row_path(row: &Value) -> Option<String> {
     match row {
         Value::Record { val, .. } => val.get("name").and_then(|v| match v {
-            Value::String { val, .. } | Value::Glob { val, .. } => Some(val.clone()),
+            Value::String { val, .. } => Some(val.to_string()),
+            Value::Glob { val, .. } => Some(val.clone()),
             other => other.as_str().ok().map(str::to_string),
         }),
-        Value::String { val, .. } | Value::Glob { val, .. } => Some(val.clone()),
+        Value::String { val, .. } => Some(val.to_string()),
+        Value::Glob { val, .. } => Some(val.clone()),
         _ => None,
     }
 }

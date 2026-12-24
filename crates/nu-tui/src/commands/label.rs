@@ -104,7 +104,7 @@ impl Command for TuiLabel {
         let arg: Option<Value> = call.opt(engine_state, stack, 0)?;
         let (text, closure): (Option<String>, Option<Closure>) = match arg {
             Some(Value::Closure { val, .. }) => (None, Some(*val)),
-            Some(Value::String { val, .. }) => (Some(val), None),
+            Some(Value::String { val, .. }) => (Some(val.into_owned()), None),
             Some(other) => {
                 return Err(ShellError::TypeMismatch {
                     err_message: format!("expected text or a closure, found {}", other.get_type()),

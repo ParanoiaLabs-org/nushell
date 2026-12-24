@@ -407,7 +407,7 @@ fn cant_serialize_to_file(from_type: Type, value_span: Span, call_span: Span) ->
 /// pointing at `span` (the `save` invocation).
 fn value_to_bytes(value: Value, span: Span) -> Result<Vec<u8>, ShellError> {
     match value {
-        Value::String { val, .. } => Ok(val.into_bytes()),
+        Value::String { val, .. } => Ok(val.into_owned().into_bytes()),
         Value::Binary { val, .. } => Ok(val.into_owned()),
         Value::List { vals, .. } => {
             let val = vals

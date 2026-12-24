@@ -539,7 +539,7 @@ impl FromValue for String {
         // FIXME: we may want to fail a little nicer here
         match v {
             Value::CellPath { val, .. } => Ok(val.to_string()),
-            Value::String { val, .. } => Ok(val),
+            Value::String { val, .. } => Ok(val.into_owned()),
             v => Err(ShellError::CantConvert {
                 to_type: Self::expected_type().to_string(),
                 from_type: v.get_type().to_string(),
@@ -560,7 +560,7 @@ impl FromValue for Vec<u8> {
     fn from_value(v: Value) -> Result<Self, ShellError> {
         match v {
             Value::Binary { val, .. } => Ok(val.into_owned()),
-            Value::String { val, .. } => Ok(val.into_bytes()),
+            Value::String { val, .. } => Ok(val.into_owned().into_bytes()),
             Value::List { vals, .. } => {
                 const U8MIN: i64 = u8::MIN as i64;
                 const U8MAX: i64 = u8::MAX as i64;
@@ -721,7 +721,7 @@ impl FromValue for CellPath {
             Value::CellPath { val, .. } => Ok(val),
             Value::String { val, .. } => Ok(CellPath {
                 members: vec![PathMember::String {
-                    val,
+                    val: val.into_owned(),
                     span,
                     optional: false,
                     casing: Casing::Sensitive,
@@ -796,7 +796,7 @@ impl FromValue for NuGlob {
         // FIXME: we may want to fail a little nicer here
         match v {
             Value::CellPath { val, .. } => Ok(NuGlob::Expand(val.to_string())),
-            Value::String { val, .. } => Ok(NuGlob::DoNotExpand(val)),
+            Value::String { val, .. } => Ok(NuGlob::DoNotExpand(val.into_owned())),
             Value::Glob {
                 val,
                 no_expand: quoted,

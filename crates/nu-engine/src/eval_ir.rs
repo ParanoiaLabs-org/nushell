@@ -1082,7 +1082,9 @@ fn eval_instruction<D: DebugContext>(
                 // Small optimization, so we don't have to copy the string *again*
                 val
             } else {
-                operand_value.to_expanded_string(", ", &ctx.stack.get_config(ctx.engine_state))
+                operand_value
+                    .to_expanded_string(", ", &ctx.stack.get_config(ctx.engine_state))
+                    .into()
             };
             string.push_str(&operand);
 
@@ -1800,7 +1802,7 @@ fn append_in_place(lhs: &mut Value, op: &Operator, rhs: Value, span: Span) -> Re
             Value::String { val: lhs, .. },
             Operator::Math(Math::Add | Math::Concatenate),
             Value::String { val: rhs, .. },
-        ) => lhs.push_str(&rhs),
+        ) => lhs.to_mut().push_str(&rhs),
         (
             Value::Binary { val: lhs, .. },
             Operator::Math(Math::Concatenate),

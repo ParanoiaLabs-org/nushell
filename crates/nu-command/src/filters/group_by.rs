@@ -452,7 +452,7 @@ impl GroupKey {
     /// Record output uses [`KeyMode::Display`], so every key is a string or null.
     fn into_record_key(self) -> Option<String> {
         match self.0 {
-            Value::String { val, .. } => Some(val),
+            Value::String { val, .. } => Some(val.into_owned()),
             _ => None,
         }
     }

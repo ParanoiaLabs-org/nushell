@@ -24,12 +24,12 @@ impl UpdateFromValue for DatetimeFormatConfig {
             match col.as_str() {
                 "normal" => match val {
                     Value::Nothing { .. } => self.normal = None,
-                    Value::String { val, .. } => self.normal = Some(val.clone()),
+                    Value::String { val, .. } => self.normal = Some(val.to_string()),
                     _ => errors.type_mismatch(path, Type::custom("string or nothing"), val),
                 },
                 "table" => match val {
                     Value::Nothing { .. } => self.table = None,
-                    Value::String { val, .. } => self.table = Some(val.clone()),
+                    Value::String { val, .. } => self.table = Some(val.to_string()),
                     _ => errors.type_mismatch(path, Type::custom("string or nothing"), val),
                 },
                 _ => errors.unknown_option(path, val),

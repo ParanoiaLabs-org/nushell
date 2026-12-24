@@ -34,7 +34,7 @@ impl Command for Lines {
         match input {
             PipelineData::Value(value, ..) => match value {
                 Value::String { val, .. } => {
-                    let lines = ByteStream::read_string(val, head, Signals::empty())
+                    let lines = ByteStream::read_string(val.into_owned(), head, Signals::empty())
                         .lines()
                         .expect(".lines() always succeeds for ByteStreamSource::Read");
                     // source is a UTF-8 String, so strict mode should always produce valid UTF-8 strings

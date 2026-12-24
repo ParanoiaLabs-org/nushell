@@ -255,7 +255,7 @@ pub(crate) fn render_value_as_plain_table_text(
     let config = stack.get_config(engine_state);
 
     let text = match output {
-        Value::String { val, .. } => val,
+        Value::String { val, .. } => val.into_owned(),
         other => other.to_expanded_string("", &config),
     };
 
@@ -828,7 +828,7 @@ fn handle_row_stream(
                             };
                             *rec_val = Value::string(
                                 // Apply the style (ANSI codes) to the string
-                                s.paint(&*val).to_string(),
+                                s.paint(val.as_str()).to_string(),
                                 span,
                             );
                         }

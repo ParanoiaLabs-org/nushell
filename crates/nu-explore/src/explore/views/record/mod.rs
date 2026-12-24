@@ -824,7 +824,7 @@ fn transpose_from(layer: &mut RecordLayer) {
     let headers = headers
         .into_iter()
         .map(|value| match value {
-            Value::String { val, .. } => val,
+            Value::String { val, .. } => val.into_owned(),
             _ => unreachable!("must never happen"),
         })
         .collect();

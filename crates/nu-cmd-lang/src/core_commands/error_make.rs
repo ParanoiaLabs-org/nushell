@@ -138,7 +138,7 @@ the most recent `error make`."
 
         Err(match (inners, value) {
             (inner, Value::String { val, .. }) => ErrorInfo {
-                msg: val,
+                msg: val.into_owned(),
                 inner,
                 ..ErrorInfo::default()
             }

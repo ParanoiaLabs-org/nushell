@@ -114,7 +114,7 @@ impl CustomValueSupport for NuSelector {
         match value {
             Value::String { val, .. } => {
                 let selector = Selector::ByName {
-                    names: [val.into()].into(),
+                    names: [val.as_str().into()].into(),
                     strict: true,
                 };
                 Ok(NuSelector::new(Some(selector)))

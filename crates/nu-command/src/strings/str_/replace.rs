@@ -135,7 +135,7 @@ groups as its argument. It must return a string that will be used as a replaceme
             Value::String {
                 val, internal_span, ..
             } => Ok(ReplacementValue::String(Arc::new(
-                val.into_spanned(internal_span),
+                val.into_owned().into_spanned(internal_span),
             ))),
             val => Err(ShellError::TypeMismatch {
                 err_message: "unsupported replacement value type".to_string(),
@@ -297,7 +297,9 @@ fn action(
                             .run_with_value(Value::string(find.item.clone(), find.span))
                             .and_then(|result| result.into_value(span));
                         match result {
-                            Ok(Value::String { val, .. }) => Ok(Arc::new(val.into_spanned(span))),
+                            Ok(Value::String { val, .. }) => {
+                                Ok(Arc::new(val.into_owned().into_spanned(span)))
+                            }
                             Ok(res) => Err((
                                 ShellError::RuntimeTypeMismatch {
                                     expected: Type::String,

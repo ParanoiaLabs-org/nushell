@@ -14,7 +14,7 @@ impl ClipCopy {
         config: &nu_protocol::Config,
     ) -> Result<(), ShellError> {
         let text = match input {
-            Value::String { val, .. } => val.to_owned(),
+            Value::String { val, .. } => val.to_string(),
             _ => render_value_as_plain_table_text(engine_state, stack, input.clone(), span)?,
         };
 

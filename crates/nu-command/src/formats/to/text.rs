@@ -199,7 +199,7 @@ fn local_into_string(
             nu_protocol::format_date_with_age(&val, nu_protocol::human_time_from_now(&val))
         }
         Value::Range { val, .. } => val.to_string(),
-        Value::String { val, .. } => val,
+        Value::String { val, .. } => val.into_owned(),
         Value::Glob { val, .. } => val,
         Value::List { vals: val, .. } => val
             .into_iter()

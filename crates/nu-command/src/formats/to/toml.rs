@@ -69,7 +69,8 @@ pub(crate) fn nu_value_to_toml_value(
         Value::Date { val, .. } => toml::Value::Datetime(to_toml_datetime(val)),
         Value::Range { .. } => toml::Value::String("<Range>".to_string()),
         Value::Float { val, .. } => toml::Value::Float(*val),
-        Value::String { val, .. } | Value::Glob { val, .. } => toml::Value::String(val.clone()),
+        Value::String { val, .. } => toml::Value::String(val.to_string()),
+        Value::Glob { val, .. } => toml::Value::String(val.to_string()),
         Value::Record { val, .. } => {
             let mut m = toml::map::Map::new();
             for (k, v) in &**val {

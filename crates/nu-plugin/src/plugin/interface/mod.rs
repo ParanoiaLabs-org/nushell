@@ -709,7 +709,7 @@ impl EngineInterface {
         match self.engine_call(EngineCall::GetCurrentDir)? {
             // Always a string, and the span doesn't matter.
             EngineCallResponse::PipelineData(PipelineData::Value(Value::String { val, .. }, _)) => {
-                Ok(val)
+                Ok(val.into_owned())
             }
             EngineCallResponse::Error(err) => Err(err),
             _ => Err(ShellError::PluginFailedToDecode {
@@ -784,7 +784,7 @@ impl EngineInterface {
     pub fn get_help(&self) -> Result<String, ShellError> {
         match self.engine_call(EngineCall::GetHelp)? {
             EngineCallResponse::PipelineData(PipelineData::Value(Value::String { val, .. }, _)) => {
-                Ok(val)
+                Ok(val.into_owned())
             }
             EngineCallResponse::Error(err) => Err(err),
             _ => Err(ShellError::PluginFailedToDecode {

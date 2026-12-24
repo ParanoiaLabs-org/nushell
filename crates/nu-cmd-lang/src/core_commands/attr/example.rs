@@ -118,7 +118,7 @@ fn example_content_from_value(
     match example_arg {
         Value::String {
             val, internal_span, ..
-        } => Ok((val.clone(), *internal_span)),
+        } => Ok((val.to_string(), *internal_span)),
         Value::Closure {
             val, internal_span, ..
         } => {

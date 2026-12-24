@@ -186,7 +186,7 @@ fn command(
         // handle Value::Duration input for maximum compatibility
         // duration types are always stored as nanoseconds
         Value::Duration { val, .. } => Ok(format!("{val}ns")),
-        Value::String { val, .. } => Ok(val.clone()),
+        Value::String { val, .. } => Ok(val.into_owned()),
         x => Err(ShellError::IncompatibleParametersSingle {
             msg: format!("Expected duration or str type but got {}", x.get_type()),
             span: value.span(),

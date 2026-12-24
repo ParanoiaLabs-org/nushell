@@ -253,9 +253,14 @@ impl Job {
                     }
                     self.write_xml_text(val.as_str(), content_span)
                 }
-                (Value::String { val: tag_name, .. }, attrs, children) => {
-                    self.write_tag_like(entry_span, tag_name, tag_span, attrs, children, top_level)
-                }
+                (Value::String { val: tag_name, .. }, attrs, children) => self.write_tag_like(
+                    entry_span,
+                    tag_name.into_owned(),
+                    tag_span,
+                    attrs,
+                    children,
+                    top_level,
+                ),
                 _ => Err(ShellError::CantConvert {
                     to_type: "XML".into(),
                     from_type: "record".into(),
@@ -314,7 +319,7 @@ impl Job {
             }
 
             let content: String = match content {
-                Value::String { val, .. } => val,
+                Value::String { val, .. } => val.into_owned(),
                 Value::Nothing { .. } => "".into(),
                 _ => {
                     return Err(ShellError::CantConvert {
@@ -505,7 +510,7 @@ impl Job {
         let mut h = IndexMap::new();
         for (k, v) in attrs {
             if let Value::String { val, .. } = v {
-                h.insert(k, val);
+                h.insert(k, val.into_owned());
             } else {
                 return Err(ShellError::CantConvert {
                     to_type: "XML".to_string(),

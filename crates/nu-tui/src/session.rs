@@ -2284,7 +2284,7 @@ impl Session {
     pub fn format_value(&self, value: &Value) -> String {
         match value {
             Value::Nothing { .. } => String::new(),
-            Value::String { val, .. } => val.clone(),
+            Value::String { val, .. } => val.to_string(),
             other => match &self.engine {
                 Some((engine_state, stack)) => {
                     other.to_abbreviated_string(stack.get_config(engine_state).as_ref())

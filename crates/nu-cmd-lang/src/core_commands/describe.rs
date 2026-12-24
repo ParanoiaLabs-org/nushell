@@ -80,7 +80,7 @@ impl Command for Describe {
                         "shell" => Value::test_record(record!(
                             "type" => Value::test_string("string"),
                             "detailed_type" => Value::test_string("string"),
-                            "rust_type" => Value::test_string("&alloc::string::String"),
+                            "rust_type" => Value::test_string("&nu_utils::shared_cow::SharedCow<alloc::string::String>"),
                             "value" => Value::test_string("true"),
                         )),
                         "uwu" => Value::test_record(record!(

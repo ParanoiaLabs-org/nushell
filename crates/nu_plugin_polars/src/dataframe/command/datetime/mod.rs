@@ -98,7 +98,7 @@ pub fn timezone_utc() -> TimeZone {
 pub fn value_to_duration(value: &Value) -> Result<Duration, ShellError> {
     match value {
         Value::Duration { val, .. } => Ok(Duration::new(*val)),
-        Value::String { val, .. } => Ok(Duration::try_parse(&val.to_string()).map_err(|e| {
+        Value::String { val, .. } => Ok(Duration::try_parse(val.as_str()).map_err(|e| {
             ShellError::Generic(GenericError::new(
                 "Failed to parse duration",
                 format!("Failed to parse duration: {}", e),

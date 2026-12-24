@@ -66,7 +66,7 @@ impl Command for Reject {
                 Value::String { val, .. } => {
                     let cv = CellPath {
                         members: vec![PathMember::String {
-                            val: val.clone(),
+                            val: val.to_string(),
                             span: *col_span,
                             optional: false,
                             casing: Casing::Sensitive,

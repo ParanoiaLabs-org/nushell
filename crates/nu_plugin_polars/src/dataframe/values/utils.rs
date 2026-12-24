@@ -29,7 +29,10 @@ pub(crate) fn convert_columns(
             match value {
                 Value::String { val, .. } => {
                     col_span = col_span.merge(span);
-                    Ok(Spanned { item: val, span })
+                    Ok(Spanned {
+                        item: val.into_owned(),
+                        span,
+                    })
                 }
                 _ => Err(ShellError::Generic(GenericError::new(
                     "Incorrect column format",
@@ -68,7 +71,7 @@ pub(crate) fn convert_columns_string(
             match value {
                 Value::String { val, .. } => {
                     col_span = col_span.merge(span);
-                    Ok(val)
+                    Ok(val.into_owned())
                 }
                 _ => Err(ShellError::Generic(GenericError::new(
                     "Incorrect column format",

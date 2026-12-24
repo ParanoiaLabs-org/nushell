@@ -60,7 +60,7 @@ impl Command for NuCheck {
 
         match input {
             PipelineData::Value(Value::String { val, .. }, ..) => {
-                let contents = Vec::from(val);
+                let contents = val.into_owned().into_bytes();
                 if as_module {
                     parse_module(&mut working_set, None, &contents, is_debug, input_span)
                 } else {

@@ -291,7 +291,7 @@ fn without_crlf(mut value: Value) -> Value {
         if let Value::String { val, .. } = value
             && val.contains("\r\n")
         {
-            *val = val.replace("\r\n", "\n");
+            *val = val.replace("\r\n", "\n").into();
         }
         Ok(())
     });

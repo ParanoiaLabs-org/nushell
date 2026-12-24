@@ -52,7 +52,7 @@ fn get_string(input: PipelineData, call_span: Span) -> Result<(String, Span), Sh
         PipelineData::Value(val, ..) => {
             let span = val.span();
             match val {
-                Value::String { val, .. } => Ok((val, span)),
+                Value::String { val, .. } => Ok((val.into_owned(), span)),
 
                 value => Err(ShellError::TypeMismatch {
                     err_message: "binary or string".to_owned(),
@@ -81,7 +81,7 @@ fn get_binary(input: PipelineData, call_span: Span) -> Result<(Vec<u8>, Span), S
             let span = val.span();
             match val {
                 Value::Binary { val, .. } => Ok((val.into_owned(), span)),
-                Value::String { val, .. } => Ok((val.into_bytes(), span)),
+                Value::String { val, .. } => Ok((val.into_owned().into_bytes(), span)),
 
                 value => Err(ShellError::TypeMismatch {
                     err_message: "binary or string".to_owned(),

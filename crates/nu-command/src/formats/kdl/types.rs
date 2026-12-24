@@ -274,7 +274,7 @@ pub(crate) fn nu_literal_to_kdl(
         Value::Bool { val, .. } => Ok((KdlValue::Bool(*val), None)),
         Value::Int { val, .. } => Ok((KdlValue::Integer(*val as i128), None)),
         Value::Float { val, .. } => Ok((KdlValue::Float(*val), None)),
-        Value::String { val, .. } => Ok((KdlValue::String(val.clone()), None)),
+        Value::String { val, .. } => Ok((KdlValue::String(val.to_string()), None)),
         Value::Nothing { .. } => Ok((KdlValue::Null, None)),
         Value::Filesize { val, .. } => Ok((KdlValue::Integer(val.get() as i128), Some(TY_FILESIZE))),
         Value::Duration { val, .. } => Ok((KdlValue::Integer(*val as i128), Some(TY_DURATION))),

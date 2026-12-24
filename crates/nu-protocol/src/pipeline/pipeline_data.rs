@@ -213,7 +213,7 @@ impl PipelineData {
             }
             PipelineData::Value(Value::String { val, .. }, metadata) => {
                 Ok(PipelineData::byte_stream(
-                    ByteStream::read_string(val, span, engine_state.signals().clone()),
+                    ByteStream::read_string(val.into_owned(), span, engine_state.signals().clone()),
                     metadata,
                 ))
             }
@@ -455,7 +455,9 @@ impl PipelineData {
     ) -> Result<(String, Span, Option<PipelineMetadata>), ShellError> {
         match self {
             PipelineData::Empty => Ok((String::new(), span, None)),
-            PipelineData::Value(Value::String { val, .. }, metadata) => Ok((val, span, metadata)),
+            PipelineData::Value(Value::String { val, .. }, metadata) => {
+                Ok((val.into_owned(), span, metadata))
+            }
             PipelineData::Value(val, ..) => Err(ShellError::TypeMismatch {
                 err_message: "string".into(),
                 span: val.span(),
@@ -1157,7 +1159,7 @@ where
 
 fn value_to_bytes(value: Value) -> Result<Vec<u8>, ShellError> {
     let bytes = match value {
-        Value::String { val, .. } => val.into_bytes(),
+        Value::String { val, .. } => val.into_owned().into_bytes(),
         Value::Binary { val, .. } => val.into_owned(),
         Value::List { vals, .. } => {
             let val = vals

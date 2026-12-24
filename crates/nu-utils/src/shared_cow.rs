@@ -119,6 +119,78 @@ impl<T: Clone> ops::Deref for SharedCow<T> {
     }
 }
 
+impl AsRef<str> for SharedCow<String> {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl AsRef<[u8]> for SharedCow<String> {
+    fn as_ref(&self) -> &[u8] {
+        self.as_bytes()
+    }
+}
+
+impl AsRef<std::ffi::OsStr> for SharedCow<String> {
+    fn as_ref(&self) -> &std::ffi::OsStr {
+        self.as_str().as_ref()
+    }
+}
+
+impl AsRef<std::path::Path> for SharedCow<String> {
+    fn as_ref(&self) -> &std::path::Path {
+        self.as_str().as_ref()
+    }
+}
+
+impl PartialEq<str> for SharedCow<String> {
+    fn eq(&self, other: &str) -> bool {
+        self.as_str() == other
+    }
+}
+
+impl PartialEq<&str> for SharedCow<String> {
+    fn eq(&self, other: &&str) -> bool {
+        self.as_str() == *other
+    }
+}
+
+impl PartialEq<String> for SharedCow<String> {
+    fn eq(&self, other: &String) -> bool {
+        self.as_str() == other.as_str()
+    }
+}
+
+impl From<SharedCow<String>> for String {
+    fn from(value: SharedCow<String>) -> Self {
+        value.into_owned()
+    }
+}
+
+impl From<SharedCow<String>> for std::path::PathBuf {
+    fn from(value: SharedCow<String>) -> Self {
+        value.into_owned().into()
+    }
+}
+
+impl From<SharedCow<String>> for std::ffi::OsString {
+    fn from(value: SharedCow<String>) -> Self {
+        value.into_owned().into()
+    }
+}
+
+impl From<&str> for SharedCow<String> {
+    fn from(value: &str) -> Self {
+        SharedCow::new(value.to_owned())
+    }
+}
+
+impl std::borrow::Borrow<str> for SharedCow<String> {
+    fn borrow(&self) -> &str {
+        self.as_str()
+    }
+}
+
 impl<T: Clone> AsRef<[T]> for SharedCow<Vec<T>> {
     fn as_ref(&self) -> &[T] {
         self.as_slice()

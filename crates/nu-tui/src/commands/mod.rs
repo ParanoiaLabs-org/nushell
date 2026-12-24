@@ -207,14 +207,14 @@ pub(super) fn strings_from_value(val: Value) -> Result<Vec<String>, ShellError> 
         Value::List { vals, .. } => vals
             .into_iter()
             .map(|v| match v {
-                Value::String { val, .. } => Ok(val),
+                Value::String { val, .. } => Ok(val.into_owned()),
                 other => Err(ShellError::TypeMismatch {
                     err_message: format!("expected string, found {}", other.get_type()),
                     span: other.span(),
                 }),
             })
             .collect(),
-        Value::String { val, .. } => Ok(vec![val]),
+        Value::String { val, .. } => Ok(vec![val.into_owned()]),
         other => Err(ShellError::TypeMismatch {
             err_message: format!(
                 "expected string or list of strings, found {}",
@@ -298,7 +298,7 @@ pub(super) fn consume_text_arg(
     {
         let text = val.clone();
         app.data = Value::nothing(call.head);
-        return Ok(text);
+        return Ok(text.into_owned());
     }
     if required {
         Err(ShellError::MissingParameter {
@@ -410,7 +410,7 @@ pub(super) fn push_widget(
     // Only a string is a border title: `tui label` keeps a deprecated
     // `--title` switch (a bool) until 0.118.0.
     let title = match call.get_flag::<Value>(engine_state, stack, "title")? {
-        Some(Value::String { val, .. }) if !val.is_empty() => Some(val),
+        Some(Value::String { val, .. }) if !val.is_empty() => Some(val.into_owned()),
         Some(empty @ Value::String { .. }) => {
             return Err(ShellError::Generic(GenericError::new(
                 "empty --title",

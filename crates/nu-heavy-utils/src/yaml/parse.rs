@@ -974,7 +974,7 @@ fn parse_key<'i>(
             ("<<", ScalarStyle::Plain { .. }, _) => Ok(MapKey::Merge),
             (_, ScalarStyle::Plain { .. }, KeyResolution::Strict) => {
                 match parse_scalar_untagged(ctx, value.as_ref(), scalar_style)? {
-                    Value::String { val, .. } => Ok(MapKey::Normal(val)),
+                    Value::String { val, .. } => Ok(MapKey::Normal(val.into_owned())),
                     v => Err(ShellError::from(ParseError::UnsupportedKey {
                         attempted: Some(value.to_string()),
                         ty: v.get_type(),

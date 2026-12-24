@@ -160,7 +160,9 @@ The flags --stats, --show, --diff, --explain, --hotspot and --html each return a
                 // A view looks the same for a string or binary input.
                 Some(_) => (stream.into_bytes()?, false),
             },
-            PipelineData::Value(Value::String { val, .. }, ..) => (val.into_bytes(), true),
+            PipelineData::Value(Value::String { val, .. }, ..) => {
+                (val.into_owned().into_bytes(), true)
+            }
             PipelineData::Value(Value::Binary { val, .. }, ..) => (val.into_owned(), false),
             PipelineData::Value(Value::Error { error, .. }, ..) => return Err(*error),
             input => return Err(input.unsupported_input_error("string or binary", head)),

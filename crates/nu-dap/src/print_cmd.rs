@@ -143,7 +143,7 @@ fn wait_ui_reply(
 /// `docs/value-rendering.md`.
 fn pick_label(value: &Value, ctx: crate::variables::RenderCtx<'_>) -> String {
     match value {
-        Value::String { val, .. } => val.clone(),
+        Value::String { val, .. } => val.to_string(),
         other => crate::variables::short_render(other, ctx),
     }
 }

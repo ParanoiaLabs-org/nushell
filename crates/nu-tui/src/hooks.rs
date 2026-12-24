@@ -246,7 +246,7 @@ fn select_outcome(val: &Record) -> HookOutcome {
     };
     let id = match val.get("id") {
         None | Some(Value::Nothing { .. }) => None,
-        Some(Value::String { val, .. }) => Some(val.clone()),
+        Some(Value::String { val, .. }) => Some(val.to_string()),
         Some(other) => {
             return HookOutcome::Error(format!(
                 "select id must be a string, not {}",

@@ -623,7 +623,7 @@ pub fn value_to_sql(
                 span: call_span,
                 help: None,
             }),
-        Value::String { val, .. } => Ok(Box::new(val)),
+        Value::String { val, .. } => Ok(Box::new(val.into_owned())),
         Value::Binary { val, .. } => Ok(Box::new(val.into_owned())),
         Value::Nothing { .. } => Ok(Box::new(rusqlite::types::Null)),
         val => {

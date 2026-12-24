@@ -40,7 +40,7 @@ impl EngineWrapper for &EngineInterface {
             .ok()
             .flatten()
             .map(|x| match x {
-                Value::String { val, .. } => val,
+                Value::String { val, .. } => val.into_owned(),
                 _ => "".to_string(),
             })
     }

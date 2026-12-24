@@ -138,7 +138,7 @@ impl Prepared<'_> {
 /// Flat text of a value for matching.
 pub fn value_text(value: &Value) -> String {
     match value {
-        Value::String { val, .. } => val.clone(),
+        Value::String { val, .. } => val.to_string(),
         Value::Nothing { .. } => String::new(),
         other => other.to_expanded_string(", ", &nu_protocol::Config::default()),
     }

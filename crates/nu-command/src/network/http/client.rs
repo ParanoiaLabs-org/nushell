@@ -619,7 +619,8 @@ fn send_json_request(
                     signals,
                 )
             } else {
-                let data = serde_json::from_str(&s).unwrap_or_else(|_| nu_json::Value::String(s));
+                let data = serde_json::from_str(&s)
+                    .unwrap_or_else(|_| nu_json::Value::String(s.into_owned()));
                 send_cancellable_request(
                     request_url,
                     Box::new(|| req.send_json(data)),
@@ -773,9 +774,12 @@ fn send_default_request(
             span,
             signals,
         ),
-        Value::String { val, .. } => {
-            send_cancellable_request(request_url, Box::new(move || req.send(&val)), span, signals)
-        }
+        Value::String { val, .. } => send_cancellable_request(
+            request_url,
+            Box::new(move || req.send(val.as_str())),
+            span,
+            signals,
+        ),
         _ => Err(ShellErrorOrRequestError::ShellError(
             ShellError::TypeMismatch {
                 err_message: format!("Accepted types: [binary, string]. Check: {HTTP_DOCS}"),
@@ -1612,7 +1616,7 @@ pub(crate) fn headers_to_nu(headers: &Headers, span: Span) -> Result<PipelineDat
                     },
                 )) = val.get_index(0)
             {
-                return name == header_name;
+                return name == header_name.as_str();
             }
             false
         });

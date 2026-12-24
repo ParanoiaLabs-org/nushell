@@ -275,7 +275,7 @@ fn values_to_expr(
             let series_values = values
                 .into_iter()
                 .filter_map(|v| match v {
-                    Value::String { val, .. } => Some(val),
+                    Value::String { val, .. } => Some(val.into_owned()),
                     _ => None,
                 })
                 .collect::<Vec<String>>();

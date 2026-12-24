@@ -853,7 +853,7 @@ Operating system commands:
 
 fn process_attr_value(value: Value) -> Result<String, ShellError> {
     match value {
-        Value::String { val, .. } => Ok(val),
+        Value::String { val, .. } => Ok(val.into_owned()),
         Value::List { vals, .. } => {
             let mut result = String::new();
             for (i, v) in vals.iter().enumerate() {
