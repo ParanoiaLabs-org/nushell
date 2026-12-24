@@ -1,4 +1,10 @@
 # Nushell <!-- omit in toc -->
+> **This is the Paranoia Labs build of Nushell.** It is upstream [nushell/nushell](https://github.com/nushell/nushell)
+> `main` plus one performance patch: string values share their text instead of copying it. Big strings get
+> 3x to 9x faster to read and to keep in scope; building many small strings costs about 5% more work.
+> See [PARANOIA_LABS.md](PARANOIA_LABS.md) for what changed, the benchmarks, and how this fork is kept in sync.
+> Report bugs in this build here, not upstream.
+
 [![Crates.io](https://img.shields.io/crates/v/nu.svg)](https://crates.io/crates/nu)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/nushell/nushell/ci.yml?branch=main)](https://github.com/nushell/nushell/actions)
 [![Nightly Build](https://github.com/nushell/nushell/actions/workflows/nightly-build.yml/badge.svg)](https://github.com/nushell/nushell/actions/workflows/nightly-build.yml)

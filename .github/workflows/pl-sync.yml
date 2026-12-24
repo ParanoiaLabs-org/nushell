@@ -1,0 +1,65 @@
+name: Sync with upstream Nushell
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: pl-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge upstream main
+        id: merge
+        run: |
+          git config user.name "paranoia-labs-sync"
+          git config user.email "sync@users.noreply.github.com"
+          git remote add upstream https://github.com/nushell/nushell.git
+          git fetch upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git merge --no-edit upstream/main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.merge.outputs.changed == 'true'
+        with:
+          components: rustfmt, clippy
+
+      - name: Check
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+
+      - name: Push
+        if: steps.merge.outputs.changed == 'true'
+        run: git push origin main
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create sync-failed --color B60205 --force
+          gh issue create \
+            --title "Upstream sync failed on $(date -u +%Y-%m-%d)" \
+            --label sync-failed \
+            --body "The daily merge of upstream nushell/nushell main failed. Nothing was pushed. Log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
