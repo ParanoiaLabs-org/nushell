@@ -86,6 +86,9 @@ members = [
   "crates/nu-heavy-utils",
   "crates/nuon",
   "crates/nu-mcp",
+  "crates/nu-studio-protocol",
+  "crates/nu-studio-kernel",
+  "crates/nu-studio",
   "crates/testbins",
 ]
 
@@ -109,6 +112,8 @@ nu-heavy-utils = { path = "crates/nu-heavy-utils", version = "0.118.1", default-
 nu-json = { path = "crates/nu-json", version = "0.118.1", default-features = false }
 nu-lsp = { path = "crates/nu-lsp", version = "0.118.1", default-features = false }
 nu-mcp = { path = "crates/nu-mcp", version = "0.118.1", default-features = false }
+nu-studio-protocol = { path = "crates/nu-studio-protocol", version = "0.118.1" }
+nu-studio-kernel = { path = "crates/nu-studio-kernel", version = "0.118.1" }
 nu-parser = { path = "crates/nu-parser", version = "0.118.1", default-features = false }
 nu-path = { path = "crates/nu-path", version = "0.118.1", default-features = false }
 nu-plugin = { path = "crates/nu-plugin", version = "0.118.1", default-features = false, features = ["local-socket"] }

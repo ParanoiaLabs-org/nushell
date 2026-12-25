@@ -1161,7 +1161,7 @@ checksum = "553a225397137420dc7aac65d854e91063d61a311e642b5ab1ab65e4219418cb"
 dependencies = [
  "atoi_simd",
  "byteorder",
- "cfb",
+ "cfb 0.17.0",
  "codepage",
  "encoding_rs",
  "fast-float2",
@@ -1199,6 +1199,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6fac387a98bb7c37292057cffc56d62ecb629900026402633ae9160df93a8766"
 dependencies = [
  "nom 7.1.3",
+]
+
+[[package]]
+name = "cfb"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a347dcabdae9c31b0825fd6a8bed285ec9c2acb89c47827126d52fa4f59cece3"
+dependencies = [
+ "fnv",
+ "uuid",
+ "web-time",
 ]
 
 [[package]]
@@ -3488,6 +3499,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "infer"
+version = "0.22.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4200d433cbd5178df7797c9c2e75b348b728e39631cf14520d1e2fc424201f4"
+dependencies = [
+ "cfb 0.14.0",
+]
+
+[[package]]
 name = "inotify"
 version = "0.11.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5424,6 +5444,45 @@ dependencies = [
  "miette 7.6.0",
  "nu-parser",
  "nu-protocol",
+]
+
+[[package]]
+name = "nu-studio"
+version = "0.118.1"
+dependencies = [
+ "nu-studio-kernel",
+ "nu-studio-protocol",
+ "serde_json",
+]
+
+[[package]]
+name = "nu-studio-kernel"
+version = "0.118.1"
+dependencies = [
+ "crossbeam-channel",
+ "infer",
+ "miette 7.6.0",
+ "mime_guess",
+ "nu-cmd-extra",
+ "nu-cmd-lang",
+ "nu-command",
+ "nu-engine",
+ "nu-parser",
+ "nu-protocol",
+ "nu-std",
+ "nu-studio-protocol",
+ "parking_lot",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "nu-studio-protocol"
+version = "0.118.1"
+dependencies = [
+ "base64 0.23.1",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -1,0 +1,17 @@
+[package]
+name = "nu-studio"
+description = "Nushell notebook: headless runner and agent tools, later the Dioxus UI (Paranoia Labs)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository = "https://github.com/ParanoiaLabs-org/nushell/tree/main/crates/nu-studio"
+
+[dependencies]
+nu-studio-protocol = { workspace = true }
+nu-studio-kernel = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

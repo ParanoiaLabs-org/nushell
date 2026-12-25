@@ -1,0 +1,32 @@
+[package]
+name = "nu-studio-kernel"
+description = "Notebook kernel for Nushell: runs cells, holds results behind handles, pages them to clients (Paranoia Labs)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository = "https://github.com/ParanoiaLabs-org/nushell/tree/main/crates/nu-studio-kernel"
+
+[dependencies]
+nu-studio-protocol = { workspace = true }
+nu-cmd-extra = { workspace = true }
+nu-cmd-lang = { workspace = true, features = ["os"] }
+nu-command = { workspace = true, features = ["os", "network", "rustls-tls", "sqlite"] }
+nu-engine = { workspace = true, features = ["os"] }
+nu-parser = { workspace = true }
+nu-protocol = { workspace = true, features = ["os"] }
+nu-std = { workspace = true }
+
+crossbeam-channel = { workspace = true }
+infer = "0.22"
+miette = { workspace = true }
+mime_guess = { workspace = true }
+parking_lot = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true
