@@ -81,6 +81,8 @@ fn run_config_app(
     terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
     app: &mut App,
 ) -> io::Result<()> {
+    // The terminal's interrupt key (`stty intr`, Ctrl+C by default) quits.
+    let interrupt = nu_utils::interrupt_key::InterruptKey::from_terminal();
     loop {
         terminal.draw(|frame| app.draw(frame))?;
 
@@ -93,7 +95,7 @@ fn run_config_app(
             let in_editing_mode =
                 app.focus == Focus::Editor && app.editor_mode == EditorMode::Editing;
             match key.code {
-                KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                _ if interrupt.matches(&key) => {
                     return Ok(());
                 }
                 KeyCode::Char('s')

@@ -37,7 +37,8 @@ terminal's interrupt character was changed with `stty intr`. Running commands al
 the configured key, because the terminal turns it into `SIGINT`; only key reading in raw mode
 ignored it.
 
-This build reads the terminal's interrupt character (`VINTR`) and uses that key instead:
+This build reads the terminal's interrupt character (`VINTR`) and uses that key instead,
+at the prompt and in the full-screen viewers:
 
 - `stty intr ^K`: Ctrl+K cancels the line, `input` and `input list`, and answers no to delete
   prompts. Ctrl+C becomes an ordinary key again.
@@ -46,7 +47,11 @@ This build reads the terminal's interrupt character (`VINTR`) and uses that key 
   is applied after this change.
 - Without a terminal (scripts, pipes) or on Windows, the key stays Ctrl+C.
 
-Full-screen viewers (`explore`, the `tui` commands) still use their own keys.
+The full-screen viewers follow it too: `explore`, `explore config` and every `tui` app close
+on the interrupt key, and Ctrl+C closes them only while it is that key (`explore` still also
+closes on Ctrl+D and Ctrl+Q). When data is piped into a viewer, the key is read from the
+controlling terminal instead of standard input. `explore regex` quits on Ctrl+Q and never used
+Ctrl+C, so it is unchanged.
 
 ## Removed: a trap for AI coding agents
 

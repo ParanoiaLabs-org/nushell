@@ -2,7 +2,7 @@
 > **This is the Paranoia Labs build of Nushell.** It is upstream [nushell/nushell](https://github.com/nushell/nushell)
 > `main` plus a few patches. String values share their text instead of copying it: big strings get
 > 3x to 9x faster to read and to keep in scope; building many small strings costs about 5% more work.
-> The prompt and `input` prompts use your terminal's interrupt key (`stty intr`) instead of always Ctrl+C.
+> The prompt, `input` prompts and full-screen viewers use your terminal's interrupt key (`stty intr`) instead of always Ctrl+C.
 > See [PARANOIA_LABS.md](PARANOIA_LABS.md) for what changed, the benchmarks, and how this fork is kept in sync.
 > Report bugs in this build here, not upstream.
 

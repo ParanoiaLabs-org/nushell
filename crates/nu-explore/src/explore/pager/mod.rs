@@ -104,6 +104,7 @@ impl<'a> Pager<'a> {
 
         let mut info = ViewInfo {
             status: Some(Report::default()),
+            interrupt: nu_utils::interrupt_key::InterruptKey::from_terminal(),
             ..Default::default()
         };
 
@@ -750,7 +751,7 @@ fn handle_event<V: View>(
     mut view: Option<&mut V>,
     key: KeyEvent,
 ) -> Transition {
-    if handle_exit_key_event(&key) {
+    if handle_exit_key_event(&key, info.interrupt) {
         return Transition::Exit;
     }
 
@@ -774,14 +775,15 @@ fn handle_event<V: View>(
     Transition::None
 }
 
-fn handle_exit_key_event(key: &KeyEvent) -> bool {
-    if key.modifiers == KeyModifiers::CONTROL {
-        // these are all common things people might try, might as well handle them all
-        if let KeyCode::Char('c') | KeyCode::Char('d') | KeyCode::Char('q') = key.code {
-            return true;
-        }
+/// Whether `key` closes the pager: the terminal's interrupt key (`stty intr`, Ctrl+C by
+/// default), Ctrl+D or Ctrl+Q. Ctrl+C closes it only while it is the interrupt key.
+fn handle_exit_key_event(key: &KeyEvent, interrupt: nu_utils::interrupt_key::InterruptKey) -> bool {
+    if interrupt.matches(key) {
+        return true;
     }
-    false
+    // these are common things people might try, might as well handle them
+    key.modifiers == KeyModifiers::CONTROL
+        && matches!(key.code, KeyCode::Char('d') | KeyCode::Char('q'))
 }
 
 fn handle_general_key_events1<V>(
@@ -1078,6 +1080,8 @@ pub struct ViewInfo {
     pub cursor: Option<Position>,
     pub status: Option<Report>,
     pub report: Option<Report>,
+    /// The terminal's interrupt key (`stty intr`), which closes the pager.
+    pub interrupt: nu_utils::interrupt_key::InterruptKey,
 }
 
 #[derive(Debug, Default, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -1144,8 +1148,22 @@ impl CmdResult {
 
 #[cfg(test)]
 mod tests {
-    use super::{CommandBuf, cmd_input_key_event};
+    use super::{CommandBuf, cmd_input_key_event, handle_exit_key_event};
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use nu_utils::interrupt_key::InterruptKey;
+
+    #[test]
+    fn interrupt_key_closes_the_pager() {
+        let ctrl = |c| KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL);
+        let ctrl_k = InterruptKey::Key(KeyModifiers::CONTROL, KeyCode::Char('k'));
+
+        assert!(handle_exit_key_event(&ctrl('k'), ctrl_k));
+        assert!(!handle_exit_key_event(&ctrl('c'), ctrl_k));
+        assert!(handle_exit_key_event(&ctrl('c'), InterruptKey::CTRL_C));
+        assert!(handle_exit_key_event(&ctrl('q'), ctrl_k));
+        assert!(handle_exit_key_event(&ctrl('d'), InterruptKey::Disabled));
+        assert!(!handle_exit_key_event(&ctrl('c'), InterruptKey::Disabled));
+    }
 
     fn press(buf: &mut CommandBuf, code: KeyCode) {
         cmd_input_key_event(buf, &KeyEvent::new(code, KeyModifiers::NONE));

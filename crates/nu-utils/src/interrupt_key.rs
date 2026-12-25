@@ -16,22 +16,38 @@ pub enum InterruptKey {
     Disabled,
 }
 
+impl Default for InterruptKey {
+    /// Ctrl+C, the usual interrupt key.
+    fn default() -> Self {
+        InterruptKey::CTRL_C
+    }
+}
+
 impl InterruptKey {
     /// Ctrl+C, the interrupt key when the terminal says nothing else.
     pub const CTRL_C: InterruptKey = InterruptKey::Key(KeyModifiers::CONTROL, KeyCode::Char('c'));
 
-    /// The interrupt key of the terminal on standard input.
+    /// The interrupt key of the terminal on standard input, or of the controlling terminal
+    /// (`/dev/tty`) when standard input isn't one, as when a viewer reads piped data.
     ///
-    /// Falls back to Ctrl+C when standard input isn't a terminal or can't be read, and on
-    /// platforms without terminal settings, such as Windows.
+    /// Falls back to Ctrl+C when neither can be read, and on platforms without terminal
+    /// settings, such as Windows.
     pub fn from_terminal() -> InterruptKey {
         #[cfg(unix)]
         {
-            use nix::sys::termios::{SpecialCharacterIndices, tcgetattr};
-            if let Ok(termios) = tcgetattr(std::io::stdin()) {
-                return InterruptKey::from_byte(
+            use nix::sys::termios::{SpecialCharacterIndices, Termios, tcgetattr};
+            let from = |termios: Termios| {
+                InterruptKey::from_byte(
                     termios.control_chars[SpecialCharacterIndices::VINTR as usize],
-                );
+                )
+            };
+            if let Ok(termios) = tcgetattr(std::io::stdin()) {
+                return from(termios);
+            }
+            if let Ok(tty) = std::fs::File::open("/dev/tty")
+                && let Ok(termios) = tcgetattr(&tty)
+            {
+                return from(termios);
             }
         }
         InterruptKey::CTRL_C

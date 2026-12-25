@@ -237,6 +237,8 @@ pub struct Session {
     data_from_hook: bool,
     /// An `--on-select` hook is running (see [`Effect::Selected`]).
     in_on_select: bool,
+    /// The terminal's interrupt key (`stty intr`), which quits like Ctrl+C does by default.
+    pub interrupt: nu_utils::interrupt_key::InterruptKey,
     pub dialog: Option<DialogFrame>,
     /// The frame of the TUI whose hook opened this one as a dialog, drawn
     /// dimmed behind the dialog (see [`crate::runtime::run`]).
@@ -352,6 +354,7 @@ impl Session {
             stream_live: false,
             data_from_hook: false,
             in_on_select: false,
+            interrupt: nu_utils::interrupt_key::InterruptKey::from_terminal(),
             dialog: None,
             pending: Vec::new(),
             suspend: None,
@@ -1620,10 +1623,11 @@ impl Session {
         }
     }
 
-    /// Key routing: Ctrl+C, then `tui bind` hooks, then the focused widget,
-    /// then the global keys (focus, pages, quit, submit).
+    /// Key routing: the terminal's interrupt key (`stty intr`, Ctrl+C by default), then
+    /// `tui bind` hooks, then the focused widget, then the global keys (focus, pages, quit,
+    /// submit).
     fn handle_key(&mut self, key: KeyPress) {
-        if key.chord == "ctrl+c" {
+        if self.interrupt.matches(&key.event) {
             self.quit();
             return;
         }
@@ -2928,6 +2932,35 @@ mod tests {
         assert_eq!(session.focused.as_deref(), Some("table-0"));
         press(&mut session, KeyCode::Down, KeyModifiers::NONE);
         assert_eq!(selected_index(&session, "table-0"), 1);
+    }
+
+    #[test]
+    fn the_terminals_interrupt_key_quits() {
+        use nu_utils::interrupt_key::InterruptKey;
+
+        let mut session = Session::new(table_app());
+        session.interrupt = InterruptKey::Key(KeyModifiers::CONTROL, KeyCode::Char('k'));
+        press(&mut session, KeyCode::Char('c'), KeyModifiers::CONTROL);
+        assert!(
+            session.outcome.is_none(),
+            "Ctrl+C is not the interrupt key here"
+        );
+        press(&mut session, KeyCode::Char('k'), KeyModifiers::CONTROL);
+        assert!(matches!(
+            session.outcome.as_ref().map(|o| o.action),
+            Some(Action::Quit)
+        ));
+    }
+
+    #[test]
+    fn ctrl_c_quits_by_default() {
+        let mut session = Session::new(table_app());
+        session.interrupt = nu_utils::interrupt_key::InterruptKey::CTRL_C;
+        press(&mut session, KeyCode::Char('c'), KeyModifiers::CONTROL);
+        assert!(matches!(
+            session.outcome.as_ref().map(|o| o.action),
+            Some(Action::Quit)
+        ));
     }
 
     #[test]
