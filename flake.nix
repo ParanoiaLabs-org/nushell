@@ -114,7 +114,8 @@
               inherit rustPlatform;
               pname = "nu-studio";
               extraCargo = ./crates/nu-studio/Cargo.toml;
-              inherit (nushell) buildInputs;
+              # aws-lc for rustls in the http commands, as the polars plugin.
+              buildInputs = nushell.buildInputs ++ [ pkgs.aws-lc ];
             }).overrideAttrs
               {
                 cargoBuildFlags = [
