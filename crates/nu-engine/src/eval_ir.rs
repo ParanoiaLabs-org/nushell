@@ -496,6 +496,13 @@ enum Unwound {
 /// that block was going to resume, so e.g. `return` inside `finally` wins over the error that
 /// led there.
 fn unwind_through_handlers(ctx: &mut EvalContext<'_>, mut unwind: Unwind, span: Span) -> Unwound {
+    // A signal such as SIGTERM ends the script like `exit`: `catch` can't stop it, and the
+    // interrupt that came with it must not reach the `finally` blocks.
+    if let Some(code) = nu_protocol::take_termination() {
+        ctx.engine_state.signals().reset();
+        unwind = Unwind::Error(ShellError::Exit { code, abort: false }.into_spanned(span));
+    }
+
     loop {
         if let Unwind::Jump { index, handlers: 0 } = unwind {
             return Unwound::Branch(index);
@@ -556,7 +563,7 @@ fn unwind_through_handlers(ctx: &mut EvalContext<'_>, mut unwind: Unwind, span: 
                     _ => {}
                 }
             }
-            TryHandler::Finally(handler) => {
+            TryHandler::Finally(handler, _) => {
                 // `finally` must not start until the value being returned has been fully
                 // produced: collect it first, like `try-collect` does on the fall-through path.
                 if let Unwind::Return(data) = unwind {
@@ -595,8 +602,14 @@ fn unwind_through_handlers(ctx: &mut EvalContext<'_>, mut unwind: Unwind, span: 
             }
             TryHandler::RunningFinally => {
                 // Leaving a running `finally` block: whatever it was going to resume is replaced
-                // by this unwinding.
-                ctx.finally_resumes.pop();
+                // by this unwinding, unless it is the exit of a signal.
+                if let Some(Some(exit)) = ctx.finally_resumes.pop()
+                    && let Unwind::Error(err) = &exit
+                    && err.item.is_exit()
+                    && nu_protocol::termination_taken()
+                {
+                    unwind = exit;
+                }
             }
         }
     }
@@ -621,8 +634,11 @@ fn collect_returned(
 
 /// An interrupt (ctrl-c) that is about to be handled by `catch` or `finally` must not keep
 /// interrupting the handler block itself.
+///
+/// If a signal ends the script, the interrupt stays until the script thread has taken it. A `catch`
+/// in a thread of `par-each` would otherwise keep that thread and with it the script running.
 fn reset_signals_if_interrupted(ctx: &EvalContext<'_>, err: &ShellError) {
-    if err.is_interrupt() {
+    if err.is_interrupt() && !nu_protocol::termination_pending() {
         ctx.engine_state.signals().reset();
     }
 }
@@ -751,8 +767,14 @@ fn eval_instruction<D: DebugContext>(
         }
         Instruction::Collect { src_dst } => {
             let data = ctx.take_reg(*src_dst);
+            let value = collect(data, *span)?;
+            ctx.put_reg(*src_dst, PipelineExecutionData::from(value));
+            Ok(Continue)
+        }
+        Instruction::CheckedCollect { src_dst } => {
+            let data = ctx.take_reg(*src_dst);
             #[cfg(feature = "os")]
-            let value = collect(data, *span, true)?;
+            let value = checked_collect(data, *span)?;
             #[cfg(not(feature = "os"))]
             let value = collect(data, *span)?;
             ctx.put_reg(*src_dst, PipelineExecutionData::from(value));
@@ -1528,12 +1550,13 @@ fn eval_instruction<D: DebugContext>(
             Ok(Continue)
         }
         Instruction::FinallyInto { index, dst } => {
-            ctx.stack
-                .error_handlers
-                .push(TryHandler::Finally(ErrorHandler {
+            ctx.stack.error_handlers.push(TryHandler::Finally(
+                ErrorHandler {
                     handler_index: *index,
                     error_register: Some(*dst),
-                }));
+                },
+                nu_protocol::WaitingFinally::new(),
+            ));
             Ok(Continue)
         }
         Instruction::PopErrorHandler => {
@@ -1549,7 +1572,7 @@ fn eval_instruction<D: DebugContext>(
             // Fall-through entry into a `finally` block: swap the handler for a running marker
             // with nothing to resume afterwards. Unwinding entries do this swap themselves.
             match ctx.stack.error_handlers.pop(ctx.error_handler_base) {
-                Some(TryHandler::Finally(_)) => {
+                Some(TryHandler::Finally(..)) => {
                     ctx.stack.error_handlers.push(TryHandler::RunningFinally);
                     ctx.finally_resumes.push(None);
                     Ok(Continue)
@@ -2640,19 +2663,11 @@ fn get_env_var<'a>(ctx: &'a mut EvalContext<'_>, key: &str) -> Option<&'a Value>
 ///
 /// The metadata is removed if it is the file data source, as that's just meant to mark streams.
 ///
-/// It doesn't check pipefail if `ignore_error` is true.
-fn collect(
-    pipe: PipelineExecutionData,
-    fallback_span: Span,
-    #[cfg(feature = "os")] ignore_error: bool,
-) -> Result<PipelineData, ShellError> {
+/// It doesn't check pipefail. See [`checked_collect`] for that.
+fn collect(pipe: PipelineExecutionData, fallback_span: Span) -> Result<PipelineData, ShellError> {
     let mut data = pipe.body;
     let span = data.span().unwrap_or(fallback_span);
     let metadata = data.take_metadata().and_then(|m| m.for_collect());
-    #[cfg(feature = "os")]
-    if nu_experimental::PIPE_FAIL.get() && !ignore_error {
-        check_exit_status_future(pipe.exit)?;
-    }
     // A child stream without captured stdout carries no data: the external already wrote
     // its output to the inherited stdout or a redirection target. Collecting it into a
     // value would fabricate an empty string, which prints as a stray blank line when the
@@ -2672,6 +2687,23 @@ fn collect(
     }
     let value = data.into_value(span)?;
     Ok(PipelineData::value(value, metadata))
+}
+
+/// Like [`collect`], but if pipefail is enabled and an external in the pipeline failed, return
+/// its error instead of the collected value.
+#[cfg(feature = "os")]
+fn checked_collect(
+    mut pipe: PipelineExecutionData,
+    fallback_span: Span,
+) -> Result<PipelineData, ShellError> {
+    // Read the output before waiting on the externals. One that fills a pipe nobody reads never
+    // exits.
+    let exit = std::mem::take(&mut pipe.exit);
+    let collected = collect(pipe, fallback_span)?;
+    if nu_experimental::PIPE_FAIL.get() {
+        check_exit_status_future(exit)?;
+    }
+    Ok(collected)
 }
 
 /// When an error takes the place of an external's output, nothing is left to read the stderr it
@@ -2761,14 +2793,7 @@ fn try_collect(
         }
         return Ok(pipe.body);
     }
-    // Here too, the output is read before the exit statuses are waited on. A failure still takes
-    // the place of the collected output.
-    let exit = std::mem::take(&mut pipe.exit);
-    let collected = collect(pipe, fallback_span, true)?;
-    if nu_experimental::PIPE_FAIL.get() {
-        check_exit_status_future(exit)?;
-    }
-    Ok(collected)
+    checked_collect(pipe, fallback_span)
 }
 
 /// Helper for drain behavior.
