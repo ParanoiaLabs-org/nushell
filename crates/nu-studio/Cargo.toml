@@ -11,7 +11,14 @@ repository = "https://github.com/ParanoiaLabs-org/nushell/tree/main/crates/nu-st
 [dependencies]
 nu-studio-protocol = { workspace = true }
 nu-studio-kernel = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+rmcp = { version = "3.9.0", features = ["server", "transport-io", "schemars"] }
+schemars = "1.2.1"
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
 
 [lints]
 workspace = true

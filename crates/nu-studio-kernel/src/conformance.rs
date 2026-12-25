@@ -5,6 +5,7 @@
 //! server later. Run it on a fresh session: it relies on cell numbering.
 
 use crate::session::Client;
+use std::fmt::Write as _;
 use nu_studio_protocol::{
     CellResult, Display, ErrorKind, HandleId, MediaSource, PathMember, Preview, PrintStream,
     Request, Response,
@@ -39,9 +40,9 @@ impl Report {
         let mut s = format!("{}/{} passed\n", self.passed(), self.outcomes.len());
         for o in &self.outcomes {
             let mark = if o.passed { "ok  " } else { "FAIL" };
-            s.push_str(&format!("{mark} {}", o.name));
+            let _ = write!(s, "{mark} {}", o.name);
             if !o.passed {
-                s.push_str(&format!(": {}", o.detail));
+                let _ = write!(s, ": {}", o.detail);
             }
             s.push('\n');
         }

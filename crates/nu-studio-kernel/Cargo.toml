@@ -17,6 +17,7 @@ nu-engine = { workspace = true, features = ["os"] }
 nu-parser = { workspace = true }
 nu-protocol = { workspace = true, features = ["os"] }
 nu-std = { workspace = true }
+nu-utils = { workspace = true }
 
 crossbeam-channel = { workspace = true }
 infer = "0.22"

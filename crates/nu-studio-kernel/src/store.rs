@@ -139,6 +139,11 @@ impl Entry {
         }
     }
 
+    /// True when the value is known to hold nothing.
+    pub fn is_empty(&self) -> bool {
+        self.len() == Some(0)
+    }
+
     pub fn len(&self) -> Option<u64> {
         match &self.content {
             Content::List { rows, done, .. } => done.then_some(rows.len() as u64),

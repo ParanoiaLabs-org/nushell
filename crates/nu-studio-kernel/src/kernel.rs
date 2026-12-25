@@ -19,7 +19,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use std::time::Instant;
+use nu_utils::time::Instant;
 
 /// Rows pulled from a stream between progress events and interrupt checks.
 const BATCH: usize = 1024;
@@ -35,6 +35,9 @@ pub struct KernelOptions {
     pub cwd: Option<PathBuf>,
     /// Copy the process's environment variables into the session.
     pub inherit_env: bool,
+    /// External commands get no stdin, so a prompt fails instead of
+    /// hanging. For the MCP server and the headless runner.
+    pub non_interactive: bool,
 }
 
 impl Default for KernelOptions {
@@ -43,6 +46,7 @@ impl Default for KernelOptions {
             load_std: true,
             cwd: None,
             inherit_env: true,
+            non_interactive: false,
         }
     }
 }
@@ -105,9 +109,12 @@ impl Kernel {
                 .map_err(|e| format!("adding print: {e}"))?;
         }
 
+        let here = std::env::current_dir().map_err(|e| format!("current dir: {e}"))?;
+        // $env.PWD must be absolute.
         let cwd = match options.cwd {
-            Some(dir) => dir,
-            None => std::env::current_dir().map_err(|e| format!("current dir: {e}"))?,
+            Some(dir) if dir.is_absolute() => dir,
+            Some(dir) => here.join(dir),
+            None => here,
         };
         if options.inherit_env {
             for (key, val) in std::env::vars() {
@@ -126,6 +133,7 @@ impl Kernel {
         let interrupt = Arc::new(AtomicBool::new(false));
         engine_state.set_signals(Signals::new(interrupt.clone()));
         engine_state.generate_nu_constant();
+        engine_state.is_mcp = options.non_interactive;
 
         if options.load_std {
             nu_std::load_standard_library(&mut engine_state)
@@ -356,8 +364,9 @@ impl Kernel {
         let data = match output {
             Ok(exec) => exec.body,
             Err(e) => {
+                let interrupted = matches!(e, ShellError::Interrupted { .. });
                 let d = eval_error_diagnostic(&self.engine_state, &self.stack, &e, cell_src);
-                return (Display::Error { diagnostic: d }, None, None, false);
+                return (Display::Error { diagnostic: d }, None, None, interrupted);
             }
         };
         self.collect(cell, data, cell_src)
@@ -397,7 +406,14 @@ impl Kernel {
                     for _ in 0..BATCH {
                         match iter.next() {
                             Some(Value::Error { error, .. }) => {
-                                failure = Some(*error);
+                                // An interrupt surfaces as an error row from
+                                // commands that watch the signal; keep what
+                                // was collected and report the interrupt.
+                                if matches!(*error, ShellError::Interrupted { .. }) {
+                                    interrupted = true;
+                                } else {
+                                    failure = Some(*error);
+                                }
                                 end = true;
                                 break;
                             }
@@ -419,6 +435,8 @@ impl Kernel {
                     }
                 }
                 entry.write().finish();
+                // Streams that watch the signal themselves just end early.
+                interrupted |= self.engine_state.signals().interrupted();
                 if let Some(error) = failure {
                     self.store.remove(handle);
                     let d =

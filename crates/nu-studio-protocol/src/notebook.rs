@@ -10,7 +10,8 @@
 //! ```
 //!
 //! A marker line is `# %%`, optionally followed by a cell kind (`nu`, `md`,
-//! `nix`, `rust` or any other word) and a title. Text before the first
+//! `nix` or `rust`) and a title. Any other text after `# %%` is the title of
+//! a Nushell cell. Text before the first
 //! marker is kept as a preamble. A file with only Nushell and markdown cells
 //! is a valid Nushell script, because markers and markdown are comments.
 //!
@@ -125,7 +126,13 @@ fn parse_marker(line: &str) -> Option<(CellKind, Option<String>)> {
         Some((w, t)) => (w, Some(t.trim().to_string()).filter(|t| !t.is_empty())),
         None => (rest, None),
     };
+    // Only a known kind word sets the kind; any other text is the title of
+    // a Nushell cell, so `# %% Load the logs` reads the way it looks.
     match CellKind::from_word(word) {
+        Some(CellKind::Other(_)) => Some((
+            CellKind::Nu,
+            Some(rest.to_string()).filter(|t| !t.is_empty()),
+        )),
         Some(kind) => Some((kind, title)),
         None => Some((CellKind::Nu, title)),
     }
@@ -234,6 +241,18 @@ mod tests {
         ] {
             assert_eq!(Notebook::parse(text).render(), text, "for {text:?}");
         }
+    }
+
+    #[test]
+    fn unknown_words_are_titles_of_nushell_cells() {
+        let nb = Notebook::parse("# %% Use the previous result\n$out1\n# %% Markdown text\n1\n");
+        assert_eq!(nb.cells[0].kind, CellKind::Nu);
+        assert_eq!(
+            nb.cells[0].title.as_deref(),
+            Some("Use the previous result")
+        );
+        assert_eq!(nb.cells[1].kind, CellKind::Nu);
+        assert_eq!(nb.cells[1].title.as_deref(), Some("Markdown text"));
     }
 
     #[test]

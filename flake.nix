@@ -106,6 +106,30 @@
               // args
             )
           ) (pluginArgs pkgs nushell);
+
+          # The notebook (Paranoia Labs): headless runner and MCP tools for now.
+          # Its check phase runs the protocol, kernel and conformance tests.
+          nu-studio =
+            (pkgs.callPackage ./scripts/nix {
+              inherit rustPlatform;
+              pname = "nu-studio";
+              extraCargo = ./crates/nu-studio/Cargo.toml;
+              inherit (nushell) buildInputs;
+            }).overrideAttrs
+              {
+                cargoBuildFlags = [
+                  "-p"
+                  "nu-studio"
+                ];
+                cargoTestFlags = [
+                  "-p"
+                  "nu-studio-protocol"
+                  "-p"
+                  "nu-studio-kernel"
+                  "-p"
+                  "nu-studio"
+                ];
+              };
         };
 
       # Replaces nixpkgs' nushell and its in-tree plugins with builds of this
@@ -157,9 +181,18 @@
         lib.mapAttrs' (name: lib.nameValuePair "nu_plugin_${name}") plugins
         // {
           inherit (pkgs) nushell;
+          inherit (rustPlatformBuild pkgs) nu-studio;
           default = pkgs.nushell;
           dev = pkgs.nushell.override { buildType = "debug"; };
           full = full pkgs.nushell plugins;
+        }
+      );
+
+      # `nix flake check` builds the notebook and runs its conformance suite.
+      checks = forEachSupportedSystem (
+        { pkgs, ... }:
+        {
+          inherit (rustPlatformBuild pkgs) nu-studio;
         }
       );
 

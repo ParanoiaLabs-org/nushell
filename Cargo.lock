@@ -5452,7 +5452,12 @@ version = "0.118.1"
 dependencies = [
  "nu-studio-kernel",
  "nu-studio-protocol",
+ "rmcp",
+ "schemars",
+ "serde",
  "serde_json",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]
@@ -5471,6 +5476,7 @@ dependencies = [
  "nu-protocol",
  "nu-std",
  "nu-studio-protocol",
+ "nu-utils",
  "parking_lot",
  "serde_json",
  "tempfile",
