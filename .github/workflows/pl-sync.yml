@@ -34,7 +34,18 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git merge --no-edit upstream/main
+          if ! git merge --no-edit upstream/main; then
+            # Upstream changed a file this fork removed on purpose (the dependency bot's
+            # config). Keep it removed; any other conflict still stops the sync.
+            conflicts=$(git diff --name-only --diff-filter=U)
+            if [ "$conflicts" = ".github/dependabot.yml" ]; then
+              git rm -q .github/dependabot.yml
+              git commit --no-edit
+            else
+              echo "Merge conflicts in: $conflicts"
+              exit 1
+            fi
+          fi
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Check for text aimed at AI agents

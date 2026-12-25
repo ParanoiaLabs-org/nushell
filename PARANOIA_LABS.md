@@ -126,6 +126,9 @@ benchmarks (`string_value_clone`, `stack_string_get_var`, `string_length_in_loop
 - Releases: when upstream tags a release, the fork gets a matching branch
   `release/<version>` with the patch applied and a tag `<version>-pl.1`. Upstream 0.118.0 predates
   several evaluator changes the patch builds on, so the first patched release will be 0.119.0.
+- The dependency bot is off: `.github/dependabot.yml` is removed, since upstream's dependency
+  updates arrive through the daily sync. If upstream edits that file, the sync keeps it removed,
+  and the guard check fails if it ever comes back.
 - Upstream's publishing workflows (nightly builds, releases, MSI, winget, milestones, labels) are
   disabled in this repository's Actions settings, so they never run here. Their files stay as they
   are to keep merges clean.

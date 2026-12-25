@@ -55,4 +55,7 @@ for path in sys.stdin.buffer.read().split(b"\0"):
 ')
 [ -z "$hidden" ] || note "invisible or bidirectional control characters in: $(echo $hidden)"
 
+# 5. The dependency bot stays off in this fork; upstream's changes arrive through the sync.
+[ ! -e .github/dependabot.yml ] || note ".github/dependabot.yml is back; this fork keeps the dependency bot off"
+
 exit $fail
