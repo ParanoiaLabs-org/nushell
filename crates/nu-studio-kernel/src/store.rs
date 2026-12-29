@@ -366,11 +366,16 @@ impl HandleStore {
         })
     }
 
-    pub fn blob(&self, handle: HandleId, start: u64, len: u32) -> Response {
-        let Some(entry) = self.get(handle) else {
-            return unknown(handle);
-        };
-        let len = len.min(MAX_BLOB_CHUNK) as u64;
+    /// Raw bytes of a binary, string or file-backed value: the requested
+    /// range, the total size and the MIME type. HTTP range requests use
+    /// this directly; [`HandleStore::blob`] wraps it for the protocol.
+    pub fn bytes_range(
+        &self,
+        handle: HandleId,
+        start: u64,
+        len: u64,
+    ) -> Result<(Vec<u8>, u64, Option<String>), Response> {
+        let entry = self.get(handle).ok_or_else(|| unknown(handle))?;
         let entry = entry.read();
         let mime = entry.mime.clone();
         let slice = |bytes: &[u8]| -> (Vec<u8>, u64) {
@@ -387,26 +392,34 @@ impl HandleStore {
             Content::File { path, size } => match read_range(path, start, len) {
                 Ok(data) => (data, *size),
                 Err(e) => {
-                    return Response::error(
+                    return Err(Response::error(
                         ErrorKind::Io,
                         format!("reading {}: {e}", path.display()),
-                    );
+                    ));
                 }
             },
             _ => {
-                return Response::error(
+                return Err(Response::error(
                     ErrorKind::NotBinary,
                     format!("{handle} holds no bytes; use rows or follow"),
-                );
+                ));
             }
         };
-        Response::Blob(BlobChunk {
-            handle,
-            start,
-            total,
-            mime,
-            data: BlobChunk::encode(&data),
-        })
+        Ok((data, total, mime))
+    }
+
+    pub fn blob(&self, handle: HandleId, start: u64, len: u32) -> Response {
+        let len = len.min(MAX_BLOB_CHUNK) as u64;
+        match self.bytes_range(handle, start, len) {
+            Ok((data, total, mime)) => Response::Blob(BlobChunk {
+                handle,
+                start,
+                total,
+                mime,
+                data: BlobChunk::encode(&data),
+            }),
+            Err(resp) => resp,
+        }
     }
 
     /// The whole value, for binding to `$outN` in a later cell.

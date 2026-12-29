@@ -5,11 +5,11 @@
 //! server later. Run it on a fresh session: it relies on cell numbering.
 
 use crate::session::Client;
-use std::fmt::Write as _;
 use nu_studio_protocol::{
     CellResult, Display, ErrorKind, HandleId, MediaSource, PathMember, Preview, PrintStream,
     Request, Response,
 };
+use std::fmt::Write as _;
 
 #[derive(Debug, Clone)]
 pub struct Outcome {

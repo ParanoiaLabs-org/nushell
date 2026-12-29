@@ -5,12 +5,12 @@
 //! - `nu-studio run NOTEBOOK.nu [--json] [--check]` runs a notebook file
 //!   top to bottom and exits non-zero if a cell fails.
 //! - `nu-studio mcp` serves the kernel as MCP tools on stdio, for agents.
-//!
-//! `serve` (the Dioxus UI in a browser) comes in milestone 2.
+//! - `nu-studio serve [NOTEBOOK.nu]` serves the notebook UI to a browser.
 
 mod mcp;
 mod render;
 mod run;
+mod serve;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -24,6 +24,10 @@ Usage:
       per cell; --check only parses and type-checks. Exits 1 if a cell fails.
   nu-studio mcp
       Serve the notebook kernel as MCP tools on stdin/stdout.
+  nu-studio serve [notebook.nu] [--port N] [--bind ADDR] [--ui DIR]
+      Serve the notebook to a browser on 127.0.0.1 (port 8737 by default)
+      and print the URL to open, with its one-time token. --bind 0.0.0.0
+      exposes it to the network: anyone with the token can run code.
   nu-studio help
 ";
 
@@ -54,6 +58,13 @@ fn main() -> ExitCode {
             run::run_notebook(&file, &opts).map(|ok| if ok { 0 } else { 1 })
         }
         Some("mcp") => mcp::serve().map(|()| 0),
+        Some("serve") => match serve::parse(&args[1..]) {
+            Ok(opts) => serve::run(opts).map(|()| 0),
+            Err(e) => {
+                eprintln!("{e}\n\n{USAGE}");
+                return ExitCode::from(2);
+            }
+        },
         Some("help" | "--help" | "-h") | None => {
             print!("{USAGE}");
             Ok(0)

@@ -14,12 +14,12 @@ use nu_protocol::{
 use nu_studio_protocol::{
     CellResult, CellSummary, CheckResult, Diagnostic, Display, Event, HandleId, Severity,
 };
+use nu_utils::time::Instant;
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use nu_utils::time::Instant;
 
 /// Rows pulled from a stream between progress events and interrupt checks.
 const BATCH: usize = 1024;
